@@ -1,0 +1,18 @@
+# .NET
+backend/**/bin/
+backend/**/obj/
+backend/**/appsettings.Development.local.json
+backend/var/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.development
+frontend/.env.production
+frontend/.env.local
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp

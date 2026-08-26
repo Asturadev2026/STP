@@ -1,0 +1,177 @@
+import { useEffect, useState } from "react";
+import { approvePayment, getApprovalDetail, getPendingApprovals, rejectPayment } from "../../api/approvalApi";
+import { getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
+import { useToast } from "../../context/ToastContext";
+
+function formatBytes(bytes) {
+  if (!bytes && bytes !== 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export default function PendingApprovals() {
+  const [approvals, setApprovals] = useState([]);
+  const [rejectingId, setRejectingId] = useState(null);
+  const [reason, setReason] = useState("");
+  const [expandedJobId, setExpandedJobId] = useState(null);
+  const [details, setDetails] = useState({}); // jobId -> { job, rows }
+  const [documents, setDocuments] = useState({}); // jobId -> []
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const { showToast } = useToast();
+
+  const load = () => getPendingApprovals().then(setApprovals).catch(() => setApprovals([]));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const toggleDetails = async (jobId) => {
+    if (expandedJobId === jobId) {
+      setExpandedJobId(null);
+      return;
+    }
+    setExpandedJobId(jobId);
+    if (details[jobId]) {
+      return;
+    }
+    setLoadingDetail(true);
+    try {
+      const [detail, docs] = await Promise.all([
+        getApprovalDetail(jobId),
+        getJobDocuments(jobId).catch(() => []),
+      ]);
+      setDetails((d) => ({ ...d, [jobId]: detail }));
+      setDocuments((d) => ({ ...d, [jobId]: docs }));
+    } catch {
+      showToast("Could not load payment details.", "error");
+      setExpandedJobId(null);
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  const handleApprove = async (approvalId) => {
+    try {
+      const result = await approvePayment(approvalId);
+      showToast(result.message, result.success ? "success" : "error");
+      load();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Approval failed.", "error");
+    }
+  };
+
+  const handleReject = async (approvalId) => {
+    try {
+      const result = await rejectPayment(approvalId, reason || "Rejected by RM.");
+      showToast(result.message, result.success ? "success" : "error");
+      setRejectingId(null);
+      setReason("");
+      load();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Rejection failed.", "error");
+    }
+  };
+
+  return (
+    <div className="page">
+      <h1>Pending approvals</h1>
+      {approvals.map((a) => (
+        <div className="card" key={a.approval_id}>
+          <div className="flex-between">
+            <div>
+              <strong>{a.username}</strong> — {a.total_amount} {a.currency} across {a.row_count} row(s)
+              <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>
+                Requested {new Date(a.requested_at).toLocaleString()} · Expires {new Date(a.expires_at).toLocaleString()}
+              </div>
+            </div>
+            <div className="row-actions">
+              <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(a.job_id)}>
+                {expandedJobId === a.job_id ? "Hide details" : "View details"}
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => handleApprove(a.approval_id)}>
+                Approve
+              </button>
+              <button className="btn btn-danger btn-sm" onClick={() => setRejectingId(a.approval_id)}>
+                Reject
+              </button>
+            </div>
+          </div>
+
+          {expandedJobId === a.job_id && (
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--color-border)" }}>
+              {loadingDetail && !details[a.job_id] ? (
+                <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
+              ) : (
+                <>
+                  <h4 style={{ marginBottom: 8 }}>Beneficiaries</h4>
+                  <div style={{ overflowX: "auto" }}>
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Beneficiary</th>
+                          <th>IBAN</th>
+                          <th>BIC</th>
+                          <th>Currency</th>
+                          <th>Amount</th>
+                          <th>Country</th>
+                          <th>Purpose</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(details[a.job_id]?.rows || []).map((r) => (
+                          <tr key={r.row_index}>
+                            <td>{r.beneficiary_name}</td>
+                            <td>{r.iban || "—"}</td>
+                            <td>{r.bic || "—"}</td>
+                            <td>{r.currency}</td>
+                            <td>{r.amount}</td>
+                            <td>{r.country_code || "—"}</td>
+                            <td>{r.purpose_code || "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h4 style={{ margin: "16px 0 8px" }}>Supporting documents</h4>
+                  {(documents[a.job_id] || []).length === 0 ? (
+                    <p style={{ color: "var(--color-text-light)" }}>No documents attached.</p>
+                  ) : (
+                    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                      {documents[a.job_id].map((d) => (
+                        <li key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
+                          <span>
+                            {d.file_name} <span style={{ color: "var(--color-text-light)", fontSize: "var(--font-size-xs)" }}>({formatBytes(d.file_size)})</span>
+                          </span>
+                          <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
+                            Download
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {rejectingId === a.approval_id && (
+            <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
+              <input
+                placeholder="Rejection reason"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                style={{ flex: 1, padding: "8px 12px", border: "1px solid var(--color-border)", borderRadius: 8 }}
+              />
+              <button className="btn btn-danger btn-sm" onClick={() => handleReject(a.approval_id)}>
+                Confirm reject
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+      {approvals.length === 0 && <div className="card">No payments awaiting approval.</div>}
+    </div>
+  );
+}
