@@ -19,6 +19,7 @@ public class AuthService : IAuthService
     private readonly IAuthRepository _repo;
     private readonly ISystemConfigRepository _configRepo;
     private readonly IEmailSender _emailSender;
+    private readonly ILogger<AuthService> _logger;
     private readonly BankConfig _bankConfig;
     private readonly JwtConfig _jwtConfig;
 
@@ -26,14 +27,36 @@ public class AuthService : IAuthService
         IAuthRepository repo,
         ISystemConfigRepository configRepo,
         IEmailSender emailSender,
+        ILogger<AuthService> logger,
         IOptions<BankConfig> bankConfig,
         IOptions<JwtConfig> jwtConfig)
     {
         _repo = repo;
         _configRepo = configRepo;
         _emailSender = emailSender;
+        _logger = logger;
         _bankConfig = bankConfig.Value;
         _jwtConfig = jwtConfig.Value;
+    }
+
+    // IEmailSender is a singleton with no scoped/disposable dependencies of its own, so firing
+    // its send off in the background (rather than awaiting it) is safe without needing a fresh
+    // DI scope. This exists because a real SMTP send routinely added multiple seconds to every
+    // login/OTP-issuing request when awaited inline — the caller only needs the OTP recorded in
+    // the DB before responding, not proof the email has already left the building.
+    private void SendEmailInBackground(string to, string subject, string body)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _emailSender.SendAsync(to, subject, body);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Background email send to {To} failed (subject: {Subject})", to, subject);
+            }
+        });
     }
 
     public async Task<(bool Success, string Message, Guid? UserId)> LoginAsync(string username, string password, string? ip)
@@ -72,7 +95,7 @@ public class AuthService : IAuthService
             {
                 await _repo.LockUserAsync(user.Id);
                 await _repo.InsertAuditLogAsync(user.Id, AuditActions.Login, "FAILED", JsonSerializer.Serialize("Too many failed attempts — account locked."), ip);
-                await _emailSender.SendAsync(user.Email, $"{_bankConfig.DisplayName} account locked", Email.EmailTemplates.AccountLocked(_bankConfig.DisplayName));
+                SendEmailInBackground(user.Email, $"{_bankConfig.DisplayName} account locked", Email.EmailTemplates.AccountLocked(_bankConfig.DisplayName));
                 return (false, "Too many failed attempts. Account locked.", null);
             }
             await _repo.InsertAuditLogAsync(user.Id, AuditActions.Login, "FAILED", JsonSerializer.Serialize("Incorrect password."), ip);
@@ -178,7 +201,7 @@ public class AuthService : IAuthService
 
         var newUserId = await _repo.CreateUserAsync(user);
 
-        await _emailSender.SendAsync(
+        SendEmailInBackground(
             request.Email,
             $"Your {_bankConfig.DisplayName} account",
             Email.EmailTemplates.TemporaryPassword(_bankConfig.DisplayName, request.Username, tempPassword));
@@ -226,7 +249,7 @@ public class AuthService : IAuthService
 
         var newUserId = await _repo.CreateUserAsync(user);
 
-        await _emailSender.SendAsync(
+        SendEmailInBackground(
             request.Email,
             $"Your {_bankConfig.DisplayName} account",
             Email.EmailTemplates.TemporaryPassword(_bankConfig.DisplayName, username, tempPassword));
@@ -275,7 +298,7 @@ public class AuthService : IAuthService
         var tempPassword = PasswordHelper.GenerateTemporaryPassword();
         await _repo.SetPasswordAsync(user.Id, PasswordHelper.Hash(tempPassword), tempPassword: true);
 
-        await _emailSender.SendAsync(
+        SendEmailInBackground(
             user.Email,
             $"Your {_bankConfig.DisplayName} password reset",
             Email.EmailTemplates.ForgotPasswordReset(_bankConfig.DisplayName, user.Username, tempPassword));
@@ -311,7 +334,7 @@ public class AuthService : IAuthService
         var tempPassword = PasswordHelper.GenerateTemporaryPassword();
         await _repo.SetPasswordAsync(userId, PasswordHelper.Hash(tempPassword), tempPassword: true);
 
-        await _emailSender.SendAsync(
+        SendEmailInBackground(
             user.Email,
             $"Your {_bankConfig.DisplayName} password has been reset",
             Email.EmailTemplates.PasswordResetByAdmin(_bankConfig.DisplayName, user.Username, tempPassword));
@@ -342,7 +365,7 @@ public class AuthService : IAuthService
             ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(OtpExpiryMinutes)
         });
 
-        await _emailSender.SendAsync(
+        SendEmailInBackground(
             user.Email,
             $"{_bankConfig.DisplayName} verification code",
             Email.EmailTemplates.Otp(_bankConfig.DisplayName, code, OtpExpiryMinutes));

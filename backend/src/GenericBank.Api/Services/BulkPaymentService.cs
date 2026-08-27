@@ -10,6 +10,7 @@ using GenericBank.Api.Services.CoreBanking;
 using GenericBank.Api.Services.Email;
 using GenericBank.Api.Services.FxRate;
 using GenericBank.Api.Services.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace GenericBank.Api.Services;
@@ -22,9 +23,9 @@ public class BulkPaymentService : IBulkPaymentService
     private readonly IAmlProvider _amlProvider;
     private readonly IBulkPaymentJobRepository _jobRepository;
     private readonly IBulkPaymentDraftRepository _draftRepository;
-    private readonly IPaymentTeamNotificationResolver _notificationResolver;
-    private readonly IEmailSender _emailSender;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDbConnectionFactory _dbFactory;
+    private readonly ILogger<BulkPaymentService> _logger;
     private readonly BankConfig _bankConfig;
 
     public BulkPaymentService(
@@ -34,9 +35,9 @@ public class BulkPaymentService : IBulkPaymentService
         IAmlProvider amlProvider,
         IBulkPaymentJobRepository jobRepository,
         IBulkPaymentDraftRepository draftRepository,
-        IPaymentTeamNotificationResolver notificationResolver,
-        IEmailSender emailSender,
+        IServiceScopeFactory scopeFactory,
         IDbConnectionFactory dbFactory,
+        ILogger<BulkPaymentService> logger,
         IOptions<BankConfig> bankConfig)
     {
         _coreBanking = coreBanking;
@@ -45,9 +46,9 @@ public class BulkPaymentService : IBulkPaymentService
         _amlProvider = amlProvider;
         _jobRepository = jobRepository;
         _draftRepository = draftRepository;
-        _notificationResolver = notificationResolver;
-        _emailSender = emailSender;
+        _scopeFactory = scopeFactory;
         _dbFactory = dbFactory;
+        _logger = logger;
         _bankConfig = bankConfig.Value;
     }
 
@@ -150,7 +151,21 @@ public class BulkPaymentService : IBulkPaymentService
         var approvalHours = 72;
         await _jobRepository.CreateApprovalAsync(jobId, DateTimeOffset.UtcNow.AddHours(approvalHours));
 
-        await NotifyRmsAsync(jobId, userId, totalAmount, request.Currency);
+        // Notifying RMs/payment-team is a side effect the submitting customer has no reason to
+        // wait on — backgrounded (fresh DI scope, same pattern as PaymentApprovalService) so
+        // "submit" responds as soon as the job itself is safely recorded.
+        _ = Task.Run(async () =>
+        {
+            using var scope = _scopeFactory.CreateScope();
+            try
+            {
+                await NotifyRmsAsync(scope.ServiceProvider, jobId, userId, totalAmount, request.Currency);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Background RM notification failed for job {JobId}", jobId);
+            }
+        });
 
         return new SubmitBulkPaymentResponse(true, "Bulk payment submitted and awaiting approval.", jobId);
     }
@@ -178,12 +193,15 @@ public class BulkPaymentService : IBulkPaymentService
 
     public Task DeleteDraftAsync(Guid userId) => _draftRepository.DeleteDraftAsync(userId);
 
-    private async Task NotifyRmsAsync(Guid jobId, Guid submittingUserId, decimal totalAmount, string currency)
+    private async Task NotifyRmsAsync(IServiceProvider services, Guid jobId, Guid submittingUserId, decimal totalAmount, string currency)
     {
-        var recipients = await _notificationResolver.ResolveAsync(submittingUserId);
+        var notificationResolver = services.GetRequiredService<IPaymentTeamNotificationResolver>();
+        var emailSender = services.GetRequiredService<IEmailSender>();
+
+        var recipients = await notificationResolver.ResolveAsync(submittingUserId);
         foreach (var email in recipients)
         {
-            await _emailSender.SendAsync(
+            await emailSender.SendAsync(
                 email,
                 $"{_bankConfig.DisplayName}: bulk payment awaiting approval",
                 Email.EmailTemplates.ApprovalNeeded(_bankConfig.DisplayName, jobId, totalAmount, currency));

@@ -9,6 +9,7 @@ using GenericBank.Api.Services.Email;
 using GenericBank.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace GenericBank.Api.Controllers;
@@ -22,7 +23,8 @@ public class SuperAdminController : ControllerBase
     private readonly IAdminRepository _adminRepository;
     private readonly IAuthService _authService;
     private readonly IAuthRepository _authRepository;
-    private readonly IEmailSender _emailSender;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILogger<SuperAdminController> _logger;
     private readonly BankConfig _bankConfig;
 
     public SuperAdminController(
@@ -30,14 +32,16 @@ public class SuperAdminController : ControllerBase
         IAdminRepository adminRepository,
         IAuthService authService,
         IAuthRepository authRepository,
-        IEmailSender emailSender,
+        IServiceScopeFactory scopeFactory,
+        ILogger<SuperAdminController> logger,
         IOptions<BankConfig> bankConfig)
     {
         _configRepository = configRepository;
         _adminRepository = adminRepository;
         _authService = authService;
         _authRepository = authRepository;
-        _emailSender = emailSender;
+        _scopeFactory = scopeFactory;
+        _logger = logger;
         _bankConfig = bankConfig.Value;
     }
 
@@ -68,15 +72,29 @@ public class SuperAdminController : ControllerBase
 
         // Every active account gets notified — this is a system-wide event, not scoped to
         // one role, so it's a broadcast rather than something routed through NotifyRmsAsync
-        // or similar role-targeted notification.
+        // or similar role-targeted notification. Backgrounded (fresh DI scope) so the toggle
+        // itself responds immediately instead of blocking on N sequential real SMTP sends.
         var subject = request.Enabled
             ? $"{_bankConfig.DisplayName}: maintenance mode enabled"
             : $"{_bankConfig.DisplayName}: maintenance mode disabled";
         var body = EmailTemplates.MaintenanceModeChanged(_bankConfig.DisplayName, request.Enabled, request.Message);
-        foreach (var email in await _adminRepository.GetAllActiveUserEmailsAsync())
+        _ = Task.Run(async () =>
         {
-            await _emailSender.SendAsync(email, subject, body);
-        }
+            using var scope = _scopeFactory.CreateScope();
+            try
+            {
+                var adminRepository = scope.ServiceProvider.GetRequiredService<IAdminRepository>();
+                var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+                foreach (var email in await adminRepository.GetAllActiveUserEmailsAsync())
+                {
+                    await emailSender.SendAsync(email, subject, body);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Background maintenance-mode broadcast failed");
+            }
+        });
 
         return Ok(new ApiResult(true, request.Enabled ? "Maintenance mode enabled." : "Maintenance mode disabled."));
     }

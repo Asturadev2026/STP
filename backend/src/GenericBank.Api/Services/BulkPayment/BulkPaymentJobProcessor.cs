@@ -73,12 +73,29 @@ public class BulkPaymentJobProcessor
         await _jobRepository.UpdateJobStatusAsync(jobId, BulkPaymentJobStatus.Processing);
 
         var rows = await _jobRepository.GetQueuedRowsAsync(jobId);
-        var resultRows = new List<StpPaymentResultRow>();
-        foreach (var row in rows)
+
+        // Rows are independent — each mutates only its own row/counters/held-funds via atomic,
+        // row-keyed DB statements — so they're safe to process concurrently instead of one at a
+        // time. That matters a lot here specifically: every successful row makes its own ~9s
+        // OpenAI call for the SWIFT message, so a sequential N-row job took roughly N×9s.
+        // Bounded (not unbounded) so a very large batch doesn't fire dozens of simultaneous
+        // OpenAI calls or Neon connections at once.
+        const int maxConcurrentRows = 5;
+        using var throttle = new SemaphoreSlim(maxConcurrentRows);
+        var rowTasks = rows.Select(async row =>
         {
-            var result = await ProcessRowAsync(job, row, user.CoreBankingCustomerId, user.CustomerSegment ?? "RETAIL", user.FullName ?? user.Username);
-            resultRows.Add(new StpPaymentResultRow(row.BeneficiaryName, row.Amount, row.Currency, result.Status, result.RemittanceReference, result.Reason, result.SwiftMessage));
-        }
+            await throttle.WaitAsync();
+            try
+            {
+                var result = await ProcessRowAsync(job, row, user.CoreBankingCustomerId, user.CustomerSegment ?? "RETAIL", user.FullName ?? user.Username);
+                return new StpPaymentResultRow(row.BeneficiaryName, row.Amount, row.Currency, result.Status, result.RemittanceReference, result.Reason, result.SwiftMessage);
+            }
+            finally
+            {
+                throttle.Release();
+            }
+        });
+        var resultRows = (await Task.WhenAll(rowTasks)).ToList();
 
         var finalJob = await _jobRepository.GetJobByIdAsync(jobId);
         var finalStatus = finalJob!.FailedCount == finalJob.TotalRows ? BulkPaymentJobStatus.Failed : BulkPaymentJobStatus.Completed;

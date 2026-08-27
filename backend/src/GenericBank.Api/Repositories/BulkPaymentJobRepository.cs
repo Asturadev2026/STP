@@ -26,32 +26,37 @@ public class BulkPaymentJobRepository : IBulkPaymentJobRepository
 
     public async Task CreateJobRowsAsync(Guid jobId, IReadOnlyList<BulkPaymentJobRow> rows)
     {
+        // A single set-based insert via unnest() instead of one round-trip per row — for a
+        // batch of N beneficiaries this used to be N sequential inserts to Neon; this is one.
+        // The arrays are all built from the same stable `rows` list via separate .Select()
+        // calls, so the i-th element of every array always corresponds to the same row —
+        // column order in the VALUES-equivalent stays aligned across all eleven arrays.
         using var conn = _factory.CreateConnection();
-        foreach (var row in rows)
-        {
-            await conn.ExecuteAsync(
-                @"INSERT INTO bulk_payment_job_rows
-                    (job_id, row_index, status, beneficiary_name, beneficiary_account_id, iban, bic,
-                     currency, amount, held_amount, country_code, purpose_code)
-                  VALUES
-                    (@JobId, @RowIndex, @Status, @BeneficiaryName, @BeneficiaryAccountId, @Iban, @Bic,
-                     @Currency, @Amount, @HeldAmount, @CountryCode, @PurposeCode)",
-                new
-                {
-                    JobId = jobId,
-                    row.RowIndex,
-                    row.Status,
-                    row.BeneficiaryName,
-                    row.BeneficiaryAccountId,
-                    row.Iban,
-                    row.Bic,
-                    row.Currency,
-                    row.Amount,
-                    row.HeldAmount,
-                    row.CountryCode,
-                    row.PurposeCode
-                });
-        }
+        await conn.ExecuteAsync(
+            @"INSERT INTO bulk_payment_job_rows
+                (job_id, row_index, status, beneficiary_name, beneficiary_account_id, iban, bic,
+                 currency, amount, held_amount, country_code, purpose_code)
+              SELECT @JobId, *
+              FROM unnest(
+                  @RowIndexes, @Statuses, @BeneficiaryNames, @BeneficiaryAccountIds, @Ibans, @Bics,
+                  @Currencies, @Amounts, @HeldAmounts, @CountryCodes, @PurposeCodes
+              ) AS t(row_index, status, beneficiary_name, beneficiary_account_id, iban, bic,
+                     currency, amount, held_amount, country_code, purpose_code)",
+            new
+            {
+                JobId = jobId,
+                RowIndexes = rows.Select(r => r.RowIndex).ToArray(),
+                Statuses = rows.Select(r => r.Status).ToArray(),
+                BeneficiaryNames = rows.Select(r => r.BeneficiaryName).ToArray(),
+                BeneficiaryAccountIds = rows.Select(r => r.BeneficiaryAccountId).ToArray(),
+                Ibans = rows.Select(r => r.Iban).ToArray(),
+                Bics = rows.Select(r => r.Bic).ToArray(),
+                Currencies = rows.Select(r => r.Currency).ToArray(),
+                Amounts = rows.Select(r => r.Amount).ToArray(),
+                HeldAmounts = rows.Select(r => r.HeldAmount).ToArray(),
+                CountryCodes = rows.Select(r => r.CountryCode).ToArray(),
+                PurposeCodes = rows.Select(r => r.PurposeCode).ToArray()
+            });
     }
 
     public async Task<Guid> CreateApprovalAsync(Guid jobId, DateTimeOffset expiresAt)
