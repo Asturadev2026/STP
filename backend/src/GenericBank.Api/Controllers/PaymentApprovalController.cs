@@ -10,9 +10,11 @@ namespace GenericBank.Api.Controllers;
 
 [ApiController]
 [Route("api/payment-approvals")]
-[Authorize(Roles = UserRoles.Rm)]
+[Authorize]
 public class PaymentApprovalController : ControllerBase
 {
+    private const string StaffRoles = $"{UserRoles.Rm},{UserRoles.Admin},{UserRoles.SuperAdmin},{UserRoles.PaymentTeam}";
+
     private readonly IPaymentApprovalService _approvalService;
 
     public PaymentApprovalController(IPaymentApprovalService approvalService)
@@ -23,9 +25,14 @@ public class PaymentApprovalController : ControllerBase
     private Guid CurrentUserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet("pending")]
+    [Authorize(Roles = UserRoles.Rm)]
     public async Task<IActionResult> GetPending() => Ok(await _approvalService.GetPendingAsync());
 
+    // Broader than the actions below — RM/Admin/SuperAdmin/PaymentTeam can all view a job's
+    // detail (e.g. from the Remittances ledger's "View" action), not just the RM who could
+    // action it.
     [HttpGet("{jobId:guid}/detail")]
+    [Authorize(Roles = StaffRoles)]
     public async Task<IActionResult> GetDetail(Guid jobId)
     {
         var detail = await _approvalService.GetDetailAsync(jobId);
@@ -33,6 +40,7 @@ public class PaymentApprovalController : ControllerBase
     }
 
     [HttpPost("{approvalId:guid}/approve")]
+    [Authorize(Roles = UserRoles.Rm)]
     public async Task<IActionResult> Approve(Guid approvalId)
     {
         var (success, message) = await _approvalService.ApproveAsync(approvalId, CurrentUserId);
@@ -40,6 +48,7 @@ public class PaymentApprovalController : ControllerBase
     }
 
     [HttpPost("{approvalId:guid}/reject")]
+    [Authorize(Roles = UserRoles.Rm)]
     public async Task<IActionResult> Reject(Guid approvalId, [FromBody] RejectApprovalRequest request)
     {
         var (success, message) = await _approvalService.RejectAsync(approvalId, CurrentUserId, request.Reason);

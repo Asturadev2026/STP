@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { getRemittances } from "../../api/adminApi";
-import { getAllDocuments, getDocumentDownloadUrl } from "../../api/documentsApi";
+import { getApprovalDetail } from "../../api/approvalApi";
+import { getAllDocuments, getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
 
 // Default view is successful remittances only — completed money movements are what
 // "payment history" means day-to-day; failed/rejected/expired attempts are still visible
@@ -28,10 +29,38 @@ export default function Remittances() {
   const [filters, setFilters] = useState(defaultFilters);
   const [documents, setDocuments] = useState([]);
   const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [expandedJobId, setExpandedJobId] = useState(null);
+  const [jobDetails, setJobDetails] = useState({}); // jobId -> { job, rows }
+  const [jobDocuments, setJobDocuments] = useState({}); // jobId -> []
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   useEffect(() => {
     getRemittances().then(setItems).catch(() => setItems([]));
   }, []);
+
+  const toggleDetails = async (jobId) => {
+    if (expandedJobId === jobId) {
+      setExpandedJobId(null);
+      return;
+    }
+    setExpandedJobId(jobId);
+    if (jobDetails[jobId]) {
+      return;
+    }
+    setLoadingDetail(true);
+    try {
+      const [detail, docs] = await Promise.all([
+        getApprovalDetail(jobId),
+        getJobDocuments(jobId).catch(() => []),
+      ]);
+      setJobDetails((d) => ({ ...d, [jobId]: detail }));
+      setJobDocuments((d) => ({ ...d, [jobId]: docs }));
+    } catch {
+      setExpandedJobId(null);
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
 
   useEffect(() => {
     if (tab === "documents" && !documentsLoaded) {
@@ -130,34 +159,108 @@ export default function Remittances() {
           <table className="data-table">
             <thead>
               <tr>
+                <th>Date</th>
+                <th>Job ID</th>
                 <th>Username</th>
                 <th>Beneficiary</th>
                 <th>Status</th>
                 <th>Amount</th>
                 <th>Charges</th>
-                <th>Reference</th>
+                <th>Remittance ID</th>
                 <th>Rejection Reason</th>
-                <th>Date</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.username}</td>
-                  <td>{r.beneficiary_name || "—"}</td>
-                  <td>
-                    <span className={`badge ${STATUS_BADGE[r.status] || "badge-neutral"}`}>{r.status}</span>
-                  </td>
-                  <td>{r.amount} {r.currency}</td>
-                  <td>{r.charges ?? "—"}</td>
-                  <td>{r.core_banking_reference || "—"}</td>
-                  <td>{r.rejection_reason || "—"}</td>
-                  <td>{new Date(r.attempted_at).toLocaleString()}</td>
-                </tr>
+                <Fragment key={r.id}>
+                  <tr>
+                    <td>{new Date(r.attempted_at).toLocaleString()}</td>
+                    <td title={r.job_id} style={{ fontFamily: "monospace", fontSize: "var(--font-size-xs)" }}>
+                      {r.job_id.slice(0, 8)}…
+                    </td>
+                    <td>{r.username}</td>
+                    <td>{r.beneficiary_name || "—"}</td>
+                    <td>
+                      <span className={`badge ${STATUS_BADGE[r.status] || "badge-neutral"}`}>{r.status}</span>
+                    </td>
+                    <td>{r.amount} {r.currency}</td>
+                    <td>{r.charges ?? "—"}</td>
+                    <td>{r.settlement_reference || "—"}</td>
+                    <td>{r.rejection_reason || "—"}</td>
+                    <td>
+                      <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(r.job_id)}>
+                        {expandedJobId === r.job_id ? "Hide" : "View"}
+                      </button>
+                    </td>
+                  </tr>
+                  {expandedJobId === r.job_id && (
+                    <tr>
+                      <td colSpan={10}>
+                        {loadingDetail && !jobDetails[r.job_id] ? (
+                          <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
+                        ) : (
+                          <div style={{ padding: "8px 4px" }}>
+                            <h4 style={{ marginBottom: 8 }}>Beneficiaries — Job {r.job_id}</h4>
+                            <div style={{ overflowX: "auto" }}>
+                              <table className="data-table">
+                                <thead>
+                                  <tr>
+                                    <th>Beneficiary</th>
+                                    <th>IBAN</th>
+                                    <th>BIC</th>
+                                    <th>Currency</th>
+                                    <th>Amount</th>
+                                    <th>Country</th>
+                                    <th>Purpose</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {(jobDetails[r.job_id]?.rows || []).map((row) => (
+                                    <tr key={row.row_index}>
+                                      <td>{row.beneficiary_name}</td>
+                                      <td>{row.iban || "—"}</td>
+                                      <td>{row.bic || "—"}</td>
+                                      <td>{row.currency}</td>
+                                      <td>{row.amount}</td>
+                                      <td>{row.country_code || "—"}</td>
+                                      <td>{row.purpose_code || "—"}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            <h4 style={{ margin: "16px 0 8px" }}>Supporting documents</h4>
+                            {(jobDocuments[r.job_id] || []).length === 0 ? (
+                              <p style={{ color: "var(--color-text-light)" }}>No documents attached.</p>
+                            ) : (
+                              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                                {jobDocuments[r.job_id].map((d) => (
+                                  <li key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
+                                    <span>
+                                      {d.file_name}{" "}
+                                      <span style={{ color: "var(--color-text-light)", fontSize: "var(--font-size-xs)" }}>
+                                        ({formatBytes(d.file_size)})
+                                      </span>
+                                    </span>
+                                    <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
+                                      Download
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: "center", color: "var(--color-text-light)" }}>
+                  <td colSpan={10} style={{ textAlign: "center", color: "var(--color-text-light)" }}>
                     No remittances found.
                   </td>
                 </tr>

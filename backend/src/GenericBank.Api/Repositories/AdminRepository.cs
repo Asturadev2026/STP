@@ -68,6 +68,7 @@ public class AdminRepository : IAdminRepository
                      CASE WHEN j.status IN ('REJECTED', 'EXPIRED') THEN j.status ELSE r.status END AS ""Status"",
                      r.amount AS ""Amount"", r.currency AS ""Currency"", r.charges AS ""Charges"",
                      rh.core_banking_reference AS ""CoreBankingReference"",
+                     rh.settlement_reference AS ""SettlementReference"",
                      pa.rejection_reason AS ""RejectionReason"",
                      COALESCE(r.processed_at, j.created_at) AS ""AttemptedAt""
               FROM bulk_payment_job_rows r

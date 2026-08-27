@@ -147,10 +147,16 @@ public class AuthService : IAuthService
             return (false, $"A {creatorRole} cannot create a {request.Role} user.", null);
         }
 
-        var existing = await _repo.GetByUsernameAsync(request.Username);
-        if (existing is not null)
+        var existingUsername = await _repo.GetByUsernameAsync(request.Username);
+        if (existingUsername is not null)
         {
             return (false, "Username already exists.", null);
+        }
+
+        var existingEmail = await _repo.GetByEmailAsync(request.Email);
+        if (existingEmail is not null)
+        {
+            return (false, "A user with this email already exists.", null);
         }
 
         var tempPassword = PasswordHelper.GenerateTemporaryPassword();

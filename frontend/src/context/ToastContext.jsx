@@ -16,9 +16,24 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div style={{ position: "fixed", top: 16, right: 16, zIndex: 1000, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div
+        style={{
+          position: "fixed",
+          bottom: 20,
+          right: 20,
+          zIndex: 2000,
+          display: "flex",
+          flexDirection: "column-reverse",
+          gap: 10,
+          maxWidth: "min(360px, calc(100vw - 40px))",
+        }}
+      >
         {toasts.map((t) => (
-          <div key={t.id} className={`alert ${t.type === "error" ? "alert-error" : "alert-success"}`} style={{ minWidth: 260 }}>
+          <div
+            key={t.id}
+            className={`alert ${t.type === "error" ? "alert-error" : "alert-success"}`}
+            style={{ boxShadow: "var(--shadow-lg, 0 8px 24px rgba(0,0,0,0.18))", margin: 0 }}
+          >
             {t.message}
           </div>
         ))}

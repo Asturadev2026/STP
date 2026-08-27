@@ -91,13 +91,16 @@ public class BulkPaymentJobProcessor
 
         if (resultRows.Count > 0)
         {
-            await NotifyPaymentTeamAsync(job, user, finalJob, resultRows);
+            await NotifyStpResultAsync(job, user, finalJob, resultRows);
         }
     }
 
-    private async Task NotifyPaymentTeamAsync(BulkPaymentJob job, User user, BulkPaymentJob finalJob, List<StpPaymentResultRow> resultRows)
+    private async Task NotifyStpResultAsync(BulkPaymentJob job, User user, BulkPaymentJob finalJob, List<StpPaymentResultRow> resultRows)
     {
-        var recipients = await _notificationResolver.ResolveAsync(job.UserId);
+        var recipients = new HashSet<string>(await _notificationResolver.ResolveAsync(job.UserId), StringComparer.OrdinalIgnoreCase)
+        {
+            user.Email
+        };
         var body = EmailTemplates.StpPaymentResult(
             _bankConfig.DisplayName, user.Username, user.CoreBankingCustomerId, job.RemitterAccountId,
             job.Id, job.CreatedAt, finalJob.TotalRows, finalJob.SuccessCount, finalJob.FailedCount, resultRows);

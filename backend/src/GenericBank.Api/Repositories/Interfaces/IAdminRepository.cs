@@ -45,6 +45,10 @@ public class RemittanceLedgerItem
     public string Currency { get; set; } = string.Empty;
     public decimal? Charges { get; set; }
     public string? CoreBankingReference { get; set; }
+
+    /// <summary>The settlement/UETR-style reference (same value used as the SWIFT message's
+    /// :201: reference field) — this is what's shown to users as "Remittance ID".</summary>
+    public string? SettlementReference { get; set; }
     public string? RejectionReason { get; set; }
     public DateTimeOffset AttemptedAt { get; set; }
 }
