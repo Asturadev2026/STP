@@ -23,6 +23,55 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// AI document-match verification is advisory only — a head start for the reviewer, never a
+// gate on approve/reject. Score badge color: green = good match, yellow = weak match, red =
+// poor/no match; gray covers PENDING/FAILED/SKIPPED where there's no score to color by.
+function scoreBadgeClass(score) {
+  if (score === null || score === undefined) return "badge-neutral";
+  if (score >= 70) return "badge-success";
+  if (score >= 40) return "badge-warning";
+  return "badge-error";
+}
+
+function AiVerificationInfo({ doc }) {
+  if (doc.ai_verification_status === "PENDING") {
+    return <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>AI match check running…</div>;
+  }
+  if (doc.ai_verification_status === "SKIPPED") {
+    return <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>AI match check: unsupported file type (images and PDFs only).</div>;
+  }
+  if (doc.ai_verification_status === "FAILED") {
+    return <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>AI match check unavailable.</div>;
+  }
+  return (
+    <div style={{ marginTop: 4 }}>
+      <span className={`badge ${scoreBadgeClass(doc.ai_match_score)}`}>AI match: {doc.ai_match_score}%</span>
+      {(doc.ai_extracted_beneficiary_name || doc.ai_extracted_amount) && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+          {doc.ai_extracted_beneficiary_name && (
+            <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm, 6px)", padding: "2px 8px", fontSize: "var(--font-size-xs)" }}>
+              <span style={{ color: "var(--color-text-light)" }}>Beneficiary on document: </span>
+              <strong>{doc.ai_extracted_beneficiary_name}</strong>
+            </div>
+          )}
+          {doc.ai_extracted_amount && (
+            <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm, 6px)", padding: "2px 8px", fontSize: "var(--font-size-xs)" }}>
+              <span style={{ color: "var(--color-text-light)" }}>Amount on document: </span>
+              <strong>{doc.ai_extracted_amount}</strong>
+            </div>
+          )}
+        </div>
+      )}
+      {doc.ai_match_reasoning && (
+        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)", marginTop: 2 }}>{doc.ai_match_reasoning}</div>
+      )}
+      {doc.ai_fabrication_note && (
+        <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)", fontStyle: "italic", marginTop: 2 }}>{doc.ai_fabrication_note}</div>
+      )}
+    </div>
+  );
+}
+
 export default function Remittances() {
   const [tab, setTab] = useState("payments");
   const [items, setItems] = useState([]);
@@ -237,16 +286,19 @@ export default function Remittances() {
                             ) : (
                               <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                                 {jobDocuments[r.job_id].map((d) => (
-                                  <li key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
-                                    <span>
-                                      {d.file_name}{" "}
-                                      <span style={{ color: "var(--color-text-light)", fontSize: "var(--font-size-xs)" }}>
-                                        ({formatBytes(d.file_size)})
+                                  <li key={d.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--color-border)" }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                      <span>
+                                        {d.file_name}{" "}
+                                        <span style={{ color: "var(--color-text-light)", fontSize: "var(--font-size-xs)" }}>
+                                          ({formatBytes(d.file_size)})
+                                        </span>
                                       </span>
-                                    </span>
-                                    <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
-                                      Download
-                                    </a>
+                                      <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
+                                        Download
+                                      </a>
+                                    </div>
+                                    <AiVerificationInfo doc={d} />
                                   </li>
                                 ))}
                               </ul>
@@ -283,6 +335,7 @@ export default function Remittances() {
                   <th>File</th>
                   <th>Size</th>
                   <th>Job Status</th>
+                  <th>AI Match</th>
                   <th>Uploaded</th>
                   <th>Actions</th>
                 </tr>
@@ -296,6 +349,17 @@ export default function Remittances() {
                     <td>
                       <span className={`badge ${STATUS_BADGE[d.job_status] || "badge-neutral"}`}>{d.job_status}</span>
                     </td>
+                    <td>
+                      {d.ai_verification_status === "COMPLETE" ? (
+                        <span className={`badge ${scoreBadgeClass(d.ai_match_score)}`} title={d.ai_match_reasoning || ""}>
+                          {d.ai_match_score}%
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>
+                          {d.ai_verification_status === "PENDING" ? "Running…" : d.ai_verification_status === "SKIPPED" ? "N/A" : "Unavailable"}
+                        </span>
+                      )}
+                    </td>
                     <td>{new Date(d.uploaded_at).toLocaleString()}</td>
                     <td>
                       <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
@@ -306,7 +370,7 @@ export default function Remittances() {
                 ))}
                 {documents.length === 0 && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: "center", color: "var(--color-text-light)" }}>
+                    <td colSpan={7} style={{ textAlign: "center", color: "var(--color-text-light)" }}>
                       No documents uploaded yet.
                     </td>
                   </tr>

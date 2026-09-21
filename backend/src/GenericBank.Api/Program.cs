@@ -74,6 +74,7 @@ builder.Services.AddScoped<IBulkPaymentDocumentRepository, BulkPaymentDocumentRe
 builder.Services.AddSingleton<IDocumentStore, LocalDiskDocumentStore>();
 builder.Services.AddScoped<IPaymentTeamNotificationResolver, PaymentTeamNotificationResolver>();
 builder.Services.AddHttpClient<ISwiftMessageGenerator, OpenAiSwiftMessageGenerator>();
+builder.Services.AddHttpClient<IDocumentVerificationService, OpenAiDocumentVerificationService>();
 
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<ISystemConfigRepository, SystemConfigRepository>();

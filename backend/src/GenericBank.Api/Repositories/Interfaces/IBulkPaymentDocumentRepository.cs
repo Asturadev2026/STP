@@ -9,4 +9,7 @@ public interface IBulkPaymentDocumentRepository
     Task<IReadOnlyList<BulkPaymentDocument>> GetByJobIdAsync(Guid jobId);
     Task<BulkPaymentDocument?> GetByIdAsync(Guid documentId);
     Task<IReadOnlyList<DocumentListItem>> GetAllAsync();
+    Task UpdateVerificationAsync(
+        Guid documentId, string status, int? matchScore, string? matchReasoning, string? fabricationNote,
+        string? extractedBeneficiaryName = null, string? extractedAmount = null);
 }

@@ -94,6 +94,23 @@ public class BulkPaymentDocument
     public string StorageKey { get; set; } = string.Empty;
     public Guid? UploadedBy { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
+
+    public string AiVerificationStatus { get; set; } = DocumentVerificationStatus.Pending;
+    public int? AiMatchScore { get; set; }
+    public string? AiMatchReasoning { get; set; }
+    public string? AiFabricationNote { get; set; }
+    public string? AiExtractedBeneficiaryName { get; set; }
+    public string? AiExtractedAmount { get; set; }
+    public DateTimeOffset? AiVerifiedAt { get; set; }
+}
+
+public static class DocumentVerificationStatus
+{
+    public const string Pending = "PENDING";
+    public const string Complete = "COMPLETE";
+    public const string Failed = "FAILED";
+    /// <summary>Not an image file — the vision model can't read it, so no score is attempted.</summary>
+    public const string Skipped = "SKIPPED";
 }
 
 public class ChargeRule

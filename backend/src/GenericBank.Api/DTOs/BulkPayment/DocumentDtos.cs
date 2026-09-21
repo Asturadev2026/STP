@@ -13,4 +13,10 @@ public class DocumentListItem
     public DateTimeOffset UploadedAt { get; set; }
     public string JobStatus { get; set; } = string.Empty;
     public string JobCurrency { get; set; } = string.Empty;
+    public string AiVerificationStatus { get; set; } = string.Empty;
+    public int? AiMatchScore { get; set; }
+    public string? AiMatchReasoning { get; set; }
+    public string? AiFabricationNote { get; set; }
+    public string? AiExtractedBeneficiaryName { get; set; }
+    public string? AiExtractedAmount { get; set; }
 }
