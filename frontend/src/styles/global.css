@@ -363,6 +363,35 @@ table.data-table td.wrap-anywhere {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  /* Edge shadows that only show on a side that still has content to scroll to, so a table
+     that is wider than its card reads as "scrollable" instead of "cut off". */
+  background:
+    linear-gradient(to right, var(--color-bg) 30%, rgba(255, 255, 255, 0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--color-bg) 30%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0)) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0)) right center / 10px 100% no-repeat scroll;
+}
+
+/* Laptop-width screens (and browsers zoomed in): tighter tables and gutters so dense tables
+   such as Payment History fit their card without scrolling. */
+@media (max-width: 1279px) {
+  .page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  table.data-table {
+    font-size: 12.5px;
+  }
+
+  table.data-table th,
+  table.data-table td {
+    padding: 10px 7px;
+  }
 }
 
 table.data-table th {
@@ -405,11 +434,6 @@ table.data-table tbody tr:last-child td {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-/* Action buttons inside a table cell: keep them on one line, side by side. */
-.row-actions-nowrap {
-  flex-wrap: nowrap;
 }
 
 .flex-between {

@@ -122,7 +122,7 @@ export default function ManageAdmins() {
                 <td>{a.failed_attempts}</td>
                 <td>{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(a.created_at).toLocaleString()}</td>
-                <td><div className="row-actions row-actions-nowrap">
+                <td><div className="row-actions">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(a)}>
                     {a.is_locked ? "Unlock" : "Lock"}
                   </button>

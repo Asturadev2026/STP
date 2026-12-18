@@ -139,7 +139,7 @@ export default function Dashboard() {
                 <td>{u.failed_attempts}</td>
                 <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(u.created_at).toLocaleString()}</td>
-                <td><div className="row-actions row-actions-nowrap">
+                <td><div className="row-actions">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(u)}>
                     {u.is_locked ? "Unlock" : "Lock"}
                   </button>
