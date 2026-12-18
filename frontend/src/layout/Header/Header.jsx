@@ -1,43 +1,8 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { APP_NAME } from "../../config/brand";
+import { NAV_BY_ROLE, ROLE_LABELS } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 
-const NAV_LINKS_BY_ROLE = {
-  CUSTOMER: [
-    { to: "/bulk-payment", label: "Bulk Payment" },
-    { to: "/payment-history", label: "Payment History" },
-  ],
-  RM: [
-    { to: "/customers", label: "Customers" },
-    { to: "/admin/remittances", label: "Remittances" },
-    { to: "/approvals", label: "Pending Approvals" },
-    { to: "/register-customer", label: "Register Customer" },
-  ],
-  PAYMENT_TEAM: [
-    { to: "/admin/remittances", label: "Remittances" },
-    { to: "/admin/security-logs", label: "Security Logs" },
-  ],
-  ADMIN: [
-    { to: "/admin/dashboard", label: "Dashboard" },
-    { to: "/admin/charges", label: "Charge Rules" },
-    { to: "/register-staff", label: "Register Staff" },
-    { to: "/admin/security-logs", label: "Security Logs" },
-  ],
-  SUPER_ADMIN: [
-    { to: "/super-admin/admins", label: "Manage Staff" },
-    { to: "/super-admin/config", label: "System Config" },
-    { to: "/super-admin/dashboard", label: "System Dashboard" },
-    { to: "/super-admin/transaction-security-log", label: "Security Transactions" },
-  ],
-};
-
-const ROLE_LABELS = {
-  CUSTOMER: "Customer",
-  RM: "Relationship Manager",
-  PAYMENT_TEAM: "Transaction Viewer",
-  ADMIN: "Admin",
-  SUPER_ADMIN: "Super Admin",
-};
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -48,7 +13,7 @@ export default function Header() {
     navigate("/login");
   };
 
-  const navLinks = (user && !user.first_login && NAV_LINKS_BY_ROLE[user.role]) || [];
+  const navLinks = (user && !user.first_login && NAV_BY_ROLE[user.role]) || [];
 
   return (
     <header className="app-header">

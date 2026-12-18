@@ -105,7 +105,7 @@ export default function SecurityLogs() {
 
           <div className="card">
             <h3>Security Events ({logs.length} total)</h3>
-            <div style={{ overflowX: "auto" }}>
+            <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -120,16 +120,16 @@ export default function SecurityLogs() {
                 <tbody>
                   {logs.map((log) => (
                     <tr key={log.id}>
-                      <td>{new Date(log.created_at).toLocaleString()}</td>
+                      <td className="nowrap">{new Date(log.created_at).toLocaleString()}</td>
                       <td>{log.username || "—"}</td>
-                      <td>{log.action}</td>
+                      <td className="nowrap">{log.action}</td>
                       <td>
                         <span className={`badge ${log.action_status === "SUCCESS" ? "badge-success" : log.action_status === "FAILED" ? "badge-error" : "badge-warning"}`}>
                           {log.action_status}
                         </span>
                       </td>
-                      <td>{log.ip_address || "—"}</td>
-                      <td>{formatDetails(log.details)}</td>
+                      <td className="nowrap">{log.ip_address || "—"}</td>
+                      <td className="wrap-anywhere">{formatDetails(log.details)}</td>
                     </tr>
                   ))}
                   {logs.length === 0 && (

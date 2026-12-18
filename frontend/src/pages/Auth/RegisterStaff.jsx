@@ -64,11 +64,11 @@ export default function RegisterStaff() {
           </div>
           <div className="field">
             <label>Email Address</label>
-            <input type="email" value={form.email} onChange={update("email")} required />
+            <input type="email" value={form.email} onChange={update("email")} placeholder="name@company.com" required />
           </div>
           <div className="field">
             <label>Phone Number</label>
-            <input value={form.phoneNumber} onChange={update("phoneNumber")} />
+            <input value={form.phoneNumber} onChange={update("phoneNumber")} placeholder="e.g. +1234567890" />
           </div>
           <div className="field">
             <label>Assign Role</label>

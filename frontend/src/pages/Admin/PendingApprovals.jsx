@@ -154,7 +154,7 @@ export default function PendingApprovals() {
               ) : (
                 <>
                   <h4 style={{ marginBottom: 8 }}>Beneficiaries</h4>
-                  <div style={{ overflowX: "auto" }}>
+                  <div className="table-wrap">
                     <table className="data-table">
                       <thead>
                         <tr>

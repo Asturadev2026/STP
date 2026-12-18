@@ -79,7 +79,7 @@ export default function Users() {
 
       <div className="card">
         <h3>Customers ({users.length} total)</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr>
               <th>Username</th>
@@ -89,7 +89,7 @@ export default function Users() {
               <th>Failed Attempts</th>
               <th>Last Login</th>
               <th>Created At</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -97,7 +97,7 @@ export default function Users() {
               <tr key={u.id}>
                 <td>{u.username}</td>
                 <td>{u.full_name || "—"}</td>
-                <td>{u.email}</td>
+                <td className="wrap-anywhere">{u.email}</td>
                 <td>
                   <span className={`badge ${u.is_locked ? "badge-error" : "badge-success"}`}>
                     {u.is_locked ? "Locked" : "Active"}
@@ -106,14 +106,14 @@ export default function Users() {
                 <td>{u.failed_attempts}</td>
                 <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(u.created_at).toLocaleString()}</td>
-                <td className="row-actions">
+                <td><div className="row-actions row-actions-nowrap">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(u)}>
                     {u.is_locked ? "Unlock" : "Lock"}
                   </button>
                   <button className="btn btn-secondary btn-sm" onClick={() => handleReset2(u)}>
                     Send Temp Password
                   </button>
-                </td>
+                </div></td>
               </tr>
             ))}
             {users.length === 0 && (
@@ -124,7 +124,7 @@ export default function Users() {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   );

@@ -23,8 +23,17 @@ function parseValue(raw) {
   }
 }
 
+// Raw text form, used to pre-fill the edit box (so arrays round-trip as JSON).
 function displayValue(raw) {
   const parsed = parseValue(raw);
+  return typeof parsed === "object" ? JSON.stringify(parsed) : String(parsed);
+}
+
+// Human-readable form for the table cell: lists read as comma-separated text and an empty
+// list says so, instead of showing a bare "[]".
+function readableValue(raw) {
+  const parsed = parseValue(raw);
+  if (Array.isArray(parsed)) return parsed.length ? parsed.join(", ") : "None configured";
   return typeof parsed === "object" ? JSON.stringify(parsed) : String(parsed);
 }
 
@@ -88,7 +97,7 @@ export default function SystemConfig() {
               autoFocus
             />
           ) : (
-            displayValue(setting.value)
+            readableValue(setting.value)
           )}
         </td>
         <td>
@@ -111,7 +120,7 @@ export default function SystemConfig() {
 
       <div className="card">
         <h3>Security Settings</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table settings-table">
           <thead>
             <tr>
               <th>Setting</th>
@@ -120,12 +129,12 @@ export default function SystemConfig() {
             </tr>
           </thead>
           <tbody>{SECURITY_SETTING_KEYS.map(renderRow)}</tbody>
-        </table>
+        </table></div>
       </div>
 
       <div className="card">
         <h3>Other Settings</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table settings-table">
           <thead>
             <tr>
               <th>Setting</th>
@@ -134,14 +143,14 @@ export default function SystemConfig() {
             </tr>
           </thead>
           <tbody>{OTHER_SETTING_KEYS.map(renderRow)}</tbody>
-        </table>
+        </table></div>
       </div>
 
       <div className="card flex-between">
         <div>
           <strong>Maintenance Mode</strong>
           <div style={{ fontSize: "var(--font-size-sm)", color: "var(--color-text-light)" }}>
-            Maintenance Mode: <span className={`badge ${maintenanceOn ? "badge-error" : "badge-neutral"}`}>{maintenanceOn ? "ON" : "OFF"}</span>
+            Status: <span className={`badge ${maintenanceOn ? "badge-error" : "badge-neutral"}`}>{maintenanceOn ? "ON" : "OFF"}</span>
           </div>
         </div>
         <button

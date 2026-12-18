@@ -47,7 +47,7 @@ public class PaymentApprovalRepository : IPaymentApprovalRepository
               JOIN bulk_payment_jobs j ON j.id = pa.job_id
               JOIN users u ON u.id = j.user_id
               LEFT JOIN (
-                  SELECT job_id, SUM(amount) AS total_amount FROM bulk_payment_job_rows GROUP BY job_id
+                  SELECT job_id, SUM(COALESCE(held_amount, amount)) AS total_amount FROM bulk_payment_job_rows GROUP BY job_id
               ) r ON r.job_id = j.id
               WHERE pa.status = 'PENDING'
               ORDER BY pa.requested_at");

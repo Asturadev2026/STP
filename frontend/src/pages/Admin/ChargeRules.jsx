@@ -24,6 +24,10 @@ export default function ChargeRules() {
   const [rules, setRules] = useState([]);
   const [history, setHistory] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
+  // Currency/segment values that exist in the unfiltered rule list, so those two filters can
+  // be dropdowns like Charge Option/Status instead of free-text boxes. Captured once, on the
+  // initial unfiltered load, so the options don't shrink as filters narrow the visible list.
+  const [filterOptions, setFilterOptions] = useState({ currencies: [], segments: [] });
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const { showToast } = useToast();
@@ -31,8 +35,15 @@ export default function ChargeRules() {
   const load = (activeFilters = filters) => getChargeRules(activeFilters).then(setRules).catch(() => setRules([]));
 
   useEffect(() => {
-    load(filters);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    getChargeRules(emptyFilters)
+      .then((all) => {
+        setRules(all);
+        setFilterOptions({
+          currencies: [...new Set(all.map((r) => r.currency))].sort(),
+          segments: [...new Set(all.map((r) => r.customer_segment))].sort(),
+        });
+      })
+      .catch(() => setRules([]));
   }, []);
 
   useEffect(() => {
@@ -112,11 +123,21 @@ export default function ChargeRules() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 16 }}>
             <div className="field">
               <label>Currency</label>
-              <input value={filters.currency} onChange={updateFilter("currency")} placeholder="All" />
+              <select value={filters.currency} onChange={updateFilter("currency")}>
+                <option value="">All</option>
+                {filterOptions.currencies.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </div>
             <div className="field">
               <label>Segment</label>
-              <input value={filters.customerSegment} onChange={updateFilter("customerSegment")} placeholder="All" />
+              <select value={filters.customerSegment} onChange={updateFilter("customerSegment")}>
+                <option value="">All</option>
+                {filterOptions.segments.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </div>
             <div className="field">
               <label>Charge Option</label>
@@ -138,7 +159,7 @@ export default function ChargeRules() {
           <div className="row-actions">
             <button className="btn btn-primary" type="submit">Search</button>
             <button className="btn btn-secondary" type="button" onClick={handleFilterReset}>Clear Filters</button>
-            <button className="btn btn-primary" type="button" onClick={() => setShowForm((v) => !v)}>
+            <button className="btn btn-secondary" type="button" style={{ marginLeft: "auto" }} onClick={() => setShowForm((v) => !v)}>
               {showForm ? "Cancel" : "+ Add New Rule"}
             </button>
           </div>
@@ -210,7 +231,7 @@ export default function ChargeRules() {
       {tab === "rules" && (
       <div className="card">
         <h3>Charge Rules ({rules.length})</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr>
               <th>Currency</th>
@@ -220,7 +241,7 @@ export default function ChargeRules() {
               <th>SWIFT fee</th>
               <th>Overseas fee</th>
               <th>Status</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -252,14 +273,14 @@ export default function ChargeRules() {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
       )}
 
       {tab === "history" && (
         <div className="card">
           <h3>Change History ({history.length})</h3>
-          <table className="data-table">
+          <div className="table-wrap"><table className="data-table">
             <thead>
               <tr>
                 <th>Currency</th>
@@ -283,7 +304,7 @@ export default function ChargeRules() {
                     <td>{h.customer_segment || "—"}</td>
                     <td>{action}</td>
                     <td>{h.changed_by_username || "—"}</td>
-                    <td>{new Date(h.created_at).toLocaleString()}</td>
+                    <td className="nowrap">{new Date(h.created_at).toLocaleString()}</td>
                   </tr>
                 );
               })}
@@ -293,7 +314,7 @@ export default function ChargeRules() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </table></div>
         </div>
       )}
     </div>

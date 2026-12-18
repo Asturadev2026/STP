@@ -78,7 +78,7 @@ export default function Remittances() {
   const [filters, setFilters] = useState(defaultFilters);
   const [documents, setDocuments] = useState([]);
   const [documentsLoaded, setDocumentsLoaded] = useState(false);
-  const [expandedJobId, setExpandedJobId] = useState(null);
+  const [expandedRowId, setExpandedRowId] = useState(null); // per ledger row, not per job — a job with several rows has several ledger rows sharing one job_id
   const [jobDetails, setJobDetails] = useState({}); // jobId -> { job, rows }
   const [jobDocuments, setJobDocuments] = useState({}); // jobId -> []
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -87,12 +87,12 @@ export default function Remittances() {
     getRemittances().then(setItems).catch(() => setItems([]));
   }, []);
 
-  const toggleDetails = async (jobId) => {
-    if (expandedJobId === jobId) {
-      setExpandedJobId(null);
+  const toggleDetails = async (rowId, jobId) => {
+    if (expandedRowId === rowId) {
+      setExpandedRowId(null);
       return;
     }
-    setExpandedJobId(jobId);
+    setExpandedRowId(rowId);
     if (jobDetails[jobId]) {
       return;
     }
@@ -105,7 +105,7 @@ export default function Remittances() {
       setJobDetails((d) => ({ ...d, [jobId]: detail }));
       setJobDocuments((d) => ({ ...d, [jobId]: docs }));
     } catch {
-      setExpandedJobId(null);
+      setExpandedRowId(null);
     } finally {
       setLoadingDetail(false);
     }
@@ -157,10 +157,10 @@ export default function Remittances() {
         <>
       <div className="card">
         <h3>Search &amp; Filter</h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 16 }}>
           <div className="field">
             <label>Username</label>
-            <input value={filters.username} onChange={updateFilter("username")} placeholder="Search username..." />
+            <input value={filters.username} onChange={updateFilter("username")} placeholder="Username" />
           </div>
           <div className="field">
             <label>Status</label>
@@ -176,7 +176,7 @@ export default function Remittances() {
           <div className="field">
             <label>Currency</label>
             <select value={filters.currency} onChange={updateFilter("currency")}>
-              <option value="">All Currencies</option>
+              <option value="">All</option>
               {currencies.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -204,7 +204,7 @@ export default function Remittances() {
 
       <div className="card">
         <h3>Payments ({filtered.length} total)</h3>
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
@@ -225,7 +225,7 @@ export default function Remittances() {
                 <Fragment key={r.id}>
                   <tr>
                     <td>{new Date(r.attempted_at).toLocaleString()}</td>
-                    <td title={r.job_id} style={{ fontFamily: "monospace", fontSize: "var(--font-size-xs)" }}>
+                    <td className="nowrap" title={r.job_id} style={{ fontFamily: "monospace", fontSize: "var(--font-size-xs)" }}>
                       {r.job_id.slice(0, 8)}…
                     </td>
                     <td>{r.username}</td>
@@ -233,25 +233,25 @@ export default function Remittances() {
                     <td>
                       <span className={`badge ${STATUS_BADGE[r.status] || "badge-neutral"}`}>{r.status}</span>
                     </td>
-                    <td>{r.amount} {r.currency}</td>
+                    <td className="nowrap">{r.amount} {r.currency}</td>
                     <td>{r.charges ?? "—"}</td>
-                    <td>{r.settlement_reference || "—"}</td>
-                    <td>{r.rejection_reason || "—"}</td>
+                    <td className="wrap-anywhere">{r.settlement_reference || "—"}</td>
+                    <td className="wrap-anywhere">{r.rejection_reason || "—"}</td>
                     <td>
-                      <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(r.job_id)}>
-                        {expandedJobId === r.job_id ? "Hide" : "View"}
+                      <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(r.id, r.job_id)}>
+                        {expandedRowId === r.id ? "Hide" : "View"}
                       </button>
                     </td>
                   </tr>
-                  {expandedJobId === r.job_id && (
+                  {expandedRowId === r.id && (
                     <tr>
                       <td colSpan={10}>
                         {loadingDetail && !jobDetails[r.job_id] ? (
                           <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
                         ) : (
                           <div style={{ padding: "8px 4px" }}>
-                            <h4 style={{ marginBottom: 8 }}>Beneficiaries — Job {r.job_id}</h4>
-                            <div style={{ overflowX: "auto" }}>
+                            <h4 style={{ marginBottom: 8 }}>Beneficiaries — Job <span className="nowrap" style={{ fontFamily: "monospace" }}>{r.job_id}</span></h4>
+                            <div className="table-wrap">
                               <table className="data-table">
                                 <thead>
                                   <tr>
@@ -327,7 +327,7 @@ export default function Remittances() {
       {tab === "documents" && (
         <div className="card">
           <h3>Supporting documents ({documents.length} total)</h3>
-          <div style={{ overflowX: "auto" }}>
+          <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
@@ -360,7 +360,7 @@ export default function Remittances() {
                         </span>
                       )}
                     </td>
-                    <td>{new Date(d.uploaded_at).toLocaleString()}</td>
+                    <td className="nowrap">{new Date(d.uploaded_at).toLocaleString()}</td>
                     <td>
                       <a className="btn btn-secondary btn-sm" href={getDocumentDownloadUrl(d.id)} target="_blank" rel="noreferrer">
                         Download

@@ -14,7 +14,7 @@ export default function SystemDashboard() {
     <div className="page">
       <h1>System dashboard</h1>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
+      <div className="card-grid">
         <div className="card">
           <h3>Users by role</h3>
           {summary.users_by_role.map((u) => (
@@ -35,8 +35,8 @@ export default function SystemDashboard() {
           ))}
         </div>
 
-        <div className="stat-card">
-          <div className="stat-label">Pending approvals</div>
+        <div className="card">
+          <h3>Pending approvals</h3>
           <div className="stat-value">{summary.pending_approvals}</div>
         </div>
 

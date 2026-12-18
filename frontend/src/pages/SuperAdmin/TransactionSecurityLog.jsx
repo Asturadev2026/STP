@@ -67,7 +67,7 @@ export default function TransactionSecurityLog() {
 
       <div className="card">
         <h3>Transaction Security Logs ({logs.length} total)</h3>
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
@@ -95,7 +95,7 @@ export default function TransactionSecurityLog() {
                   <td>{scorecardBadge(log.security_question)}</td>
                   <td>{scorecardBadge(log.device)}</td>
                   <td>{log.geo && log.geo !== "N/A" ? log.geo : "—"}</td>
-                  <td>{new Date(log.created_at).toLocaleString()}</td>
+                  <td className="nowrap">{new Date(log.created_at).toLocaleString()}</td>
                 </tr>
               ))}
               {logs.length === 0 && (

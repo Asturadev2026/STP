@@ -95,7 +95,7 @@ export default function ManageAdmins() {
 
       <div className="card">
         <h3>{ROLE_OPTIONS.find((r) => r.value === filters.role)?.label || "Staff"}s ({admins.length} total)</h3>
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr>
               <th>Employee ID</th>
@@ -105,7 +105,7 @@ export default function ManageAdmins() {
               <th>Failed Attempts</th>
               <th>Last Login</th>
               <th>Created At</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -113,7 +113,7 @@ export default function ManageAdmins() {
               <tr key={a.id}>
                 <td>{a.username}</td>
                 <td>{a.full_name || "—"}</td>
-                <td>{a.email}</td>
+                <td className="wrap-anywhere">{a.email}</td>
                 <td>
                   <span className={`badge ${a.is_locked ? "badge-error" : "badge-success"}`}>
                     {a.is_locked ? "Locked" : "Active"}
@@ -122,7 +122,7 @@ export default function ManageAdmins() {
                 <td>{a.failed_attempts}</td>
                 <td>{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(a.created_at).toLocaleString()}</td>
-                <td className="row-actions">
+                <td><div className="row-actions row-actions-nowrap">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(a)}>
                     {a.is_locked ? "Unlock" : "Lock"}
                   </button>
@@ -134,7 +134,7 @@ export default function ManageAdmins() {
                       Delete
                     </button>
                   )}
-                </td>
+                </div></td>
               </tr>
             ))}
             {admins.length === 0 && (
@@ -143,7 +143,7 @@ export default function ManageAdmins() {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   );

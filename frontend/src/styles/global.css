@@ -168,6 +168,20 @@ ol {
   margin-top: 16px;
 }
 
+/* Cards laid out side by side in a grid: the stacked-card spacing above must not apply, or
+   every card after the first gets pushed 16px lower than its neighbours. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.card-grid > .card,
+.card-grid > .stat-card {
+  margin-top: 0;
+}
+
 h1, h2, h3 {
   color: var(--color-text);
   margin-bottom: 16px;
@@ -315,9 +329,40 @@ table.data-table {
 table.data-table th,
 table.data-table td {
   text-align: left;
-  padding: 12px 14px;
+  padding: 12px 11px;
   border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+
+/* Headers stay on one line. Body cells wrap at spaces (dates, names) so a dense table fits
+   its card; badges and buttons never break mid-word. Free-text cells that can contain long
+   unbroken strings (emails, JSON details) opt in to .wrap-anywhere; IDs/amounts that must
+   stay on one line opt in to .nowrap. */
+table.data-table th {
   white-space: nowrap;
+}
+
+table.data-table .badge,
+table.data-table .btn {
+  white-space: nowrap;
+}
+
+table.data-table td.nowrap,
+table.data-table td .nowrap {
+  white-space: nowrap;
+}
+
+table.data-table td.wrap-anywhere {
+  overflow-wrap: anywhere;
+  min-width: 120px;
+}
+
+/* Safety net: any table wider than its card scrolls inside the card instead of spilling
+   out of it (or widening the whole page). */
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 table.data-table th {
@@ -362,6 +407,11 @@ table.data-table tbody tr:last-child td {
   flex-wrap: wrap;
 }
 
+/* Action buttons inside a table cell: keep them on one line, side by side. */
+.row-actions-nowrap {
+  flex-wrap: nowrap;
+}
+
 .flex-between {
   display: flex;
   align-items: center;
@@ -387,7 +437,7 @@ table.data-table tbody tr:last-child td {
   margin-bottom: 10px;
 }
 
-.stat-card .stat-value {
+.stat-value {
   font-size: var(--font-size-4xl);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -719,4 +769,48 @@ table.data-table tbody tr:last-child td {
 .icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Settings tables: fixed column proportions so the Edit buttons line up between tables. */
+table.settings-table {
+  table-layout: fixed;
+}
+
+table.settings-table th:nth-child(1) { width: 45%; }
+table.settings-table th:nth-child(2) { width: 35%; }
+table.settings-table th:nth-child(3) { width: 20%; }
+
+/* Form field grids */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 16px;
+}
+
+/* Currency + linked amount fields: a fixed three-column group that never splits across rows. */
+.form-grid-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+/* File picker styled to match the other inputs/buttons instead of the browser default. */
+.field input[type="file"] {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.field input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.field input[type="file"]::file-selector-button:hover {
+  background: var(--color-bg-soft);
 }

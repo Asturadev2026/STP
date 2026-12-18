@@ -177,7 +177,7 @@ export default function BulkPayment() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} style={{ marginTop: 16 }}>
         {rows.map((row, index) => (
           <div className="card" key={index}>
             <div className="flex-between">
@@ -188,7 +188,8 @@ export default function BulkPayment() {
                 </button>
               )}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 16, marginTop: 16 }}>
+            {/* Who is being paid */}
+            <div className="form-grid" style={{ marginTop: 16 }}>
               <div className="field">
                 <label>Beneficiary name</label>
                 <input value={row.beneficiaryName} onChange={(e) => updateRow(index, "beneficiaryName", e.target.value)} required />
@@ -201,6 +202,32 @@ export default function BulkPayment() {
                 <label>BIC / SWIFT</label>
                 <input value={row.bic} onChange={(e) => updateRow(index, "bic", e.target.value)} />
               </div>
+              <div className="field">
+                <label>Country</label>
+                <select value={row.countryCode} onChange={(e) => updateRow(index, "countryCode", e.target.value)}>
+                  <option value="">—</option>
+                  {dropdowns.countries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Purpose</label>
+                <select value={row.purposeCode} onChange={(e) => updateRow(index, "purposeCode", e.target.value)}>
+                  <option value="">—</option>
+                  {dropdowns.purpose_codes.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* How much: currency and the linked receive/send amounts always sit together */}
+            <div className="form-grid form-grid-amounts">
               <div className="field">
                 <label>Currency</label>
                 <select value={row.currency} onChange={(e) => updateRow(index, "currency", e.target.value)}>
@@ -254,28 +281,6 @@ export default function BulkPayment() {
                   </div>
                 </>
               )}
-              <div className="field">
-                <label>Country</label>
-                <select value={row.countryCode} onChange={(e) => updateRow(index, "countryCode", e.target.value)}>
-                  <option value="">—</option>
-                  {dropdowns.countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label>Purpose</label>
-                <select value={row.purposeCode} onChange={(e) => updateRow(index, "purposeCode", e.target.value)}>
-                  <option value="">—</option>
-                  {dropdowns.purpose_codes.map((p) => (
-                    <option key={p.code} value={p.code}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
           </div>
         ))}

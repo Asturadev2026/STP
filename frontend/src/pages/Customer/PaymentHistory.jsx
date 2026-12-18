@@ -21,7 +21,7 @@ export default function PaymentHistory() {
     <div className="page">
       <h1>Payment history</h1>
       <div className="card">
-        <table className="data-table">
+        <div className="table-wrap"><table className="data-table">
           <thead>
             <tr>
               <th>Job ID</th>
@@ -44,7 +44,7 @@ export default function PaymentHistory() {
                 <td>
                   <span className={`badge ${STATUS_BADGE[job.status] || "badge-neutral"}`}>{job.status}</span>
                 </td>
-                <td>{new Date(job.created_at).toLocaleString()}</td>
+                <td className="nowrap">{new Date(job.created_at).toLocaleString()}</td>
               </tr>
             ))}
             {jobs.length === 0 && (
@@ -55,7 +55,7 @@ export default function PaymentHistory() {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   );

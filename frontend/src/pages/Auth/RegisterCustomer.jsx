@@ -49,7 +49,7 @@ export default function RegisterCustomer() {
             <input
               value={form.registrationNumber}
               onChange={update("registrationNumber")}
-              placeholder="e.g. a national ID or business registration number"
+              placeholder="National ID or business reg. no."
               required
             />
           </div>
