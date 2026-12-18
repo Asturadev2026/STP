@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { resendOtp, verifyOtp } from "../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
 import { APP_NAME } from "../../config/brand";
 import AuthLayout from "../../layout/AuthLayout";
+import { getErrorMessage } from "../../utils/apiError";
 
 export default function Otp() {
   const { state } = useLocation();
@@ -16,9 +17,10 @@ export default function Otp() {
 
   const userId = state?.userId;
 
+  // Opened directly (no login in progress): send them back to sign in. Done with <Navigate>
+  // rather than calling navigate() during render, which left a blank page.
   if (!userId) {
-    navigate("/login");
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -34,7 +36,7 @@ export default function Otp() {
         setError(result.message);
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Verification failed.");
+      setError(getErrorMessage(err, "Verification failed."));
     } finally {
       setLoading(false);
     }

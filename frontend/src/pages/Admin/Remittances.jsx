@@ -2,6 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { getRemittances } from "../../api/adminApi";
 import { getApprovalDetail } from "../../api/approvalApi";
 import { getAllDocuments, getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
+import Field from "../../components/Field/Field";
+import { usePagination } from "../../components/Pagination/Pagination";
+import { statusLabel } from "../../utils/format";
 
 // Default view is successful remittances only — completed money movements are what
 // "payment history" means day-to-day; failed/rejected/expired attempts are still visible
@@ -138,6 +141,9 @@ export default function Remittances() {
     });
   }, [items, filters]);
 
+  const { pageItems: pagedItems, pagination: itemsPagination } = usePagination(filtered);
+  const { pageItems: pagedDocs, pagination: docsPagination } = usePagination(documents);
+
   const currencies = useMemo(() => [...new Set(items.map((r) => r.currency))], [items]);
 
   return (
@@ -158,12 +164,10 @@ export default function Remittances() {
       <div className="card">
         <h3>Search &amp; Filter</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 16 }}>
-          <div className="field">
-            <label>Username</label>
+          <Field label="Username">
             <input value={filters.username} onChange={updateFilter("username")} placeholder="Username" />
-          </div>
-          <div className="field">
-            <label>Status</label>
+          </Field>
+          <Field label="Status">
             <select value={filters.status} onChange={updateFilter("status")}>
               <option value="">All Statuses</option>
               <option value="SUCCESS">Success</option>
@@ -172,32 +176,27 @@ export default function Remittances() {
               <option value="EXPIRED">Expired</option>
               <option value="QUEUED">Awaiting processing</option>
             </select>
-          </div>
-          <div className="field">
-            <label>Currency</label>
+          </Field>
+          <Field label="Currency">
             <select value={filters.currency} onChange={updateFilter("currency")}>
               <option value="">All</option>
               {currencies.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label>Amount From</label>
+          </Field>
+          <Field label="Amount From">
             <input type="number" value={filters.amountFrom} onChange={updateFilter("amountFrom")} placeholder="Min amount" />
-          </div>
-          <div className="field">
-            <label>Amount To</label>
+          </Field>
+          <Field label="Amount To">
             <input type="number" value={filters.amountTo} onChange={updateFilter("amountTo")} placeholder="Max amount" />
-          </div>
-          <div className="field">
-            <label>Date From</label>
+          </Field>
+          <Field label="Date From">
             <input type="date" value={filters.dateFrom} onChange={updateFilter("dateFrom")} />
-          </div>
-          <div className="field">
-            <label>Date To</label>
+          </Field>
+          <Field label="Date To">
             <input type="date" value={filters.dateTo} onChange={updateFilter("dateTo")} />
-          </div>
+          </Field>
         </div>
         <button className="btn btn-secondary" type="button" onClick={resetFilters}>Reset</button>
       </div>
@@ -221,7 +220,7 @@ export default function Remittances() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => (
+              {pagedItems.map((r) => (
                 <Fragment key={r.id}>
                   <tr>
                     <td>{new Date(r.attempted_at).toLocaleString()}</td>
@@ -231,7 +230,7 @@ export default function Remittances() {
                     <td>{r.username}</td>
                     <td>{r.beneficiary_name || "—"}</td>
                     <td>
-                      <span className={`badge ${STATUS_BADGE[r.status] || "badge-neutral"}`}>{r.status}</span>
+                      <span className={`badge ${STATUS_BADGE[r.status] || "badge-neutral"}`}>{statusLabel(r.status)}</span>
                     </td>
                     <td className="nowrap">{r.amount} {r.currency}</td>
                     <td>{r.charges ?? "—"}</td>
@@ -249,7 +248,7 @@ export default function Remittances() {
                         {loadingDetail && !jobDetails[r.job_id] ? (
                           <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
                         ) : (
-                          <div style={{ padding: "8px 4px" }}>
+                          <div className="detail-panel">
                             <h4 style={{ marginBottom: 8 }}>Beneficiaries — Job <span className="nowrap" style={{ fontFamily: "monospace" }}>{r.job_id}</span></h4>
                             <div className="table-wrap">
                               <table className="data-table">
@@ -279,6 +278,7 @@ export default function Remittances() {
                                 </tbody>
                               </table>
                             </div>
+        {itemsPagination}
 
                             <h4 style={{ margin: "16px 0 8px" }}>Supporting documents</h4>
                             {(jobDocuments[r.job_id] || []).length === 0 ? (
@@ -341,13 +341,13 @@ export default function Remittances() {
                 </tr>
               </thead>
               <tbody>
-                {documents.map((d) => (
+                {pagedDocs.map((d) => (
                   <tr key={d.id}>
                     <td>{d.username}</td>
                     <td>{d.file_name}</td>
                     <td>{formatBytes(d.file_size)}</td>
                     <td>
-                      <span className={`badge ${STATUS_BADGE[d.job_status] || "badge-neutral"}`}>{d.job_status}</span>
+                      <span className={`badge ${STATUS_BADGE[d.job_status] || "badge-neutral"}`}>{statusLabel(d.job_status)}</span>
                     </td>
                     <td>
                       {d.ai_verification_status === "COMPLETE" ? (
@@ -378,6 +378,7 @@ export default function Remittances() {
               </tbody>
             </table>
           </div>
+        {docsPagination}
         </div>
       )}
     </div>

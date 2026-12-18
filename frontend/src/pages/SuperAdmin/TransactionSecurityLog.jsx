@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTransactionSecurityLogExportUrl, getTransactionSecurityLogs } from "../../api/superAdminApi";
+import Field from "../../components/Field/Field";
+import { usePagination } from "../../components/Pagination/Pagination";
 
 const emptyFilters = { username: "", status: "", dateFrom: "", dateTo: "" };
 
@@ -11,6 +13,7 @@ const scorecardBadge = (value) => {
 export default function TransactionSecurityLog() {
   const [logs, setLogs] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
+  const { pageItems: pagedLogs, pagination } = usePagination(logs);
 
   useEffect(() => {
     getTransactionSecurityLogs(emptyFilters).then(setLogs).catch(() => setLogs([]));
@@ -35,26 +38,22 @@ export default function TransactionSecurityLog() {
       <form className="card" onSubmit={handleSearch}>
         <h3>Search &amp; Filter</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
-          <div className="field">
-            <label>Username</label>
+          <Field label="Username">
             <input value={filters.username} onChange={updateFilter("username")} placeholder="Search username..." />
-          </div>
-          <div className="field">
-            <label>Status</label>
+          </Field>
+          <Field label="Status">
             <select value={filters.status} onChange={updateFilter("status")}>
               <option value="">All Statuses</option>
               <option value="SUCCESS">Success</option>
               <option value="FAILED">Failed</option>
             </select>
-          </div>
-          <div className="field">
-            <label>Date From</label>
+          </Field>
+          <Field label="Date From">
             <input type="date" value={filters.dateFrom} onChange={updateFilter("dateFrom")} />
-          </div>
-          <div className="field">
-            <label>Date To</label>
+          </Field>
+          <Field label="Date To">
             <input type="date" value={filters.dateTo} onChange={updateFilter("dateTo")} />
-          </div>
+          </Field>
         </div>
         <div className="row-actions">
           <button className="btn btn-primary" type="submit">Search</button>
@@ -83,7 +82,7 @@ export default function TransactionSecurityLog() {
               </tr>
             </thead>
             <tbody>
-              {logs.map((log) => (
+              {pagedLogs.map((log) => (
                 <tr key={log.id}>
                   <td>{log.username || "—"}</td>
                   <td>
@@ -106,6 +105,7 @@ export default function TransactionSecurityLog() {
             </tbody>
           </table>
         </div>
+        {pagination}
       </div>
     </div>
   );

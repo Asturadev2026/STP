@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getConfig, setMaintenance, updateConfig } from "../../api/superAdminApi";
 import { useToast } from "../../context/ToastContext";
+import { getErrorMessage } from "../../utils/apiError";
 
 const SECURITY_SETTING_KEYS = [
   { key: "password_expiry_days", label: "Password Expiry Days" },
@@ -69,7 +70,7 @@ export default function SystemConfig() {
       setEditingKey(null);
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not update config.", "error");
+      showToast(getErrorMessage(err, "Could not update config."), "error");
     }
   };
 
@@ -91,6 +92,7 @@ export default function SystemConfig() {
         <td>
           {isEditing ? (
             <input
+              aria-label={`Edit ${label}`}
               value={editValue}
               onChange={(e) => setEditValue(e.target.value)}
               style={{ width: 200, padding: "4px 8px", border: "1px solid var(--color-border)", borderRadius: 6 }}

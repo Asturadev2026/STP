@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createChargeRule, deactivateChargeRule, getChargeHistory, getChargeRules } from "../../api/adminApi";
 import { useToast } from "../../context/ToastContext";
+import Field from "../../components/Field/Field";
+import { getErrorMessage } from "../../utils/apiError";
 
 const emptyFilters = { currency: "", customerSegment: "", chargeOption: "", status: "" };
 
@@ -91,7 +93,7 @@ export default function ChargeRules() {
       setForm(emptyForm);
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not create charge rule.", "error");
+      showToast(getErrorMessage(err, "Could not create charge rule."), "error");
     }
   };
 
@@ -121,40 +123,36 @@ export default function ChargeRules() {
         <form className="card" onSubmit={handleFilterSearch}>
           <h3>Filters</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 16 }}>
-            <div className="field">
-              <label>Currency</label>
+            <Field label="Currency">
               <select value={filters.currency} onChange={updateFilter("currency")}>
                 <option value="">All</option>
                 {filterOptions.currencies.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label>Segment</label>
+            </Field>
+            <Field label="Segment">
               <select value={filters.customerSegment} onChange={updateFilter("customerSegment")}>
                 <option value="">All</option>
                 {filterOptions.segments.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label>Charge Option</label>
+            </Field>
+            <Field label="Charge Option">
               <select value={filters.chargeOption} onChange={updateFilter("chargeOption")}>
                 <option value="">All</option>
                 <option value="OUR">OUR</option>
                 <option value="SHA">SHA</option>
               </select>
-            </div>
-            <div className="field">
-              <label>Status</label>
+            </Field>
+            <Field label="Status">
               <select value={filters.status} onChange={updateFilter("status")}>
                 <option value="">All</option>
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
               </select>
-            </div>
+            </Field>
           </div>
           <div className="row-actions">
             <button className="btn btn-primary" type="submit">Search</button>
@@ -169,55 +167,47 @@ export default function ChargeRules() {
 
       {tab === "rules" && showForm && (
         <form className="card" onSubmit={handleCreate}>
+          <h3>New charge rule</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
-            <div className="field">
-              <label>Currency</label>
+            <Field label="Currency">
               <input value={form.currency} onChange={update("currency")} required />
-            </div>
-            <div className="field">
-              <label>Customer segment</label>
+            </Field>
+            <Field label="Customer segment">
               <input value={form.customerSegment} onChange={update("customerSegment")} required />
-            </div>
-            <div className="field">
-              <label>Charge option</label>
+            </Field>
+            <Field label="Charge option">
               <select value={form.chargeOption} onChange={update("chargeOption")}>
                 <option value="OUR">OUR</option>
                 <option value="SHA">SHA</option>
               </select>
-            </div>
-            <div className="field">
-              <label>Commission fixed (reference ccy)</label>
+            </Field>
+            <Field label="Commission fixed">
               <input type="number" step="0.01" value={form.commissionFixedAmount} onChange={update("commissionFixedAmount")} />
-            </div>
-            <div className="field">
-              <label>Commission %</label>
+            </Field>
+            <Field label="Commission rate">
               <input type="number" step="0.0001" value={form.commissionPct} onChange={update("commissionPct")} />
-            </div>
-            <div className="field">
-              <label>Commission min</label>
+              <span className="field-hint">As a decimal: 0.001 = 0.1%</span>
+            </Field>
+            <Field label="Commission min">
               <input type="number" step="0.01" value={form.commissionMinAmount} onChange={update("commissionMinAmount")} />
-            </div>
-            <div className="field">
-              <label>Commission max</label>
+            </Field>
+            <Field label="Commission max">
               <input type="number" step="0.01" value={form.commissionMaxAmount} onChange={update("commissionMaxAmount")} />
-            </div>
-            <div className="field">
-              <label>SWIFT fee</label>
+            </Field>
+            <Field label="SWIFT fee">
               <input type="number" step="0.01" value={form.swiftFeeAmount} onChange={update("swiftFeeAmount")} />
-            </div>
-            <div className="field">
-              <label>Overseas fee fixed</label>
+            </Field>
+            <Field label="Overseas fee fixed">
               <input type="number" step="0.01" value={form.overseasFeeFixed} onChange={update("overseasFeeFixed")} />
-            </div>
-            <div className="field">
-              <label>Overseas fee %</label>
+            </Field>
+            <Field label="Overseas fee rate">
               <input type="number" step="0.0001" value={form.overseasFeePct} onChange={update("overseasFeePct")} />
-            </div>
-            <div className="field">
-              <label>Overseas fee min</label>
+              <span className="field-hint">As a decimal: 0.0005 = 0.05%</span>
+            </Field>
+            <Field label="Overseas fee min">
               <input type="number" step="0.01" value={form.overseasFeeMin} onChange={update("overseasFeeMin")} />
-            </div>
-            <div className="field" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            </Field>
+            <div className="field field-check">
               <input type="checkbox" checked={form.isPercentage} onChange={update("isPercentage")} id="isPercentage" />
               <label htmlFor="isPercentage" style={{ marginBottom: 0 }}>Overseas fee is % + min</label>
             </div>

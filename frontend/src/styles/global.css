@@ -838,3 +838,100 @@ table.settings-table th:nth-child(3) { width: 20%; }
 .field input[type="file"]::file-selector-button:hover {
   background: var(--color-bg-soft);
 }
+
+/* Pagination under long tables */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Label/value rows (summary cards): long values wrap instead of overflowing the card. */
+.flex-between {
+  gap: 12px;
+}
+
+.flex-between > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Expanded row / card detail (beneficiaries, documents): visually separated from the rows around it. */
+.detail-panel {
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.detail-panel table.data-table th {
+  background: var(--color-bg-muted);
+}
+
+.detail-panel table.data-table tbody tr:hover {
+  background: transparent;
+}
+
+/* Checkbox field that sits in a form grid next to regular inputs. */
+.field-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 42px;
+}
+
+.field-check label {
+  margin-bottom: 0;
+}
+
+/* Grouped form fields: one consistent 16px rhythm between rows, no stray bottom margin. */
+.form-grid {
+  gap: 16px;
+}
+
+.form-grid .field {
+  margin-bottom: 0;
+}
+
+.form-grid + .form-grid {
+  margin-top: 16px;
+}
+
+/* Wide screens: a table's action buttons sit side by side on one line. */
+@media (min-width: 1280px) {
+  td.actions-cell .row-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Inline reject-reason row under a pending approval. */
+.reject-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.field-hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}

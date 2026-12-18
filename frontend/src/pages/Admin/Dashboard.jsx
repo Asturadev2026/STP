@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { getDashboard, getUsers, lockUser, resetUserPassword, unlockUser } from "../../api/adminApi";
 import { useToast } from "../../context/ToastContext";
+import { ROLE_LABELS } from "../../config/navigation";
+import Field from "../../components/Field/Field";
 
 const ROLE_OPTIONS = [
   { value: "", label: "All" },
@@ -73,12 +75,10 @@ export default function Dashboard() {
       <form className="card" onSubmit={handleSearch}>
         <h3>Search &amp; Filter</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
-          <div className="field">
-            <label>Username / Employee ID</label>
+          <Field label="Username / Employee ID">
             <input value={filters.search} onChange={updateFilter("search")} placeholder="Search..." />
-          </div>
-          <div className="field">
-            <label>Role</label>
+          </Field>
+          <Field label="Role">
             <select value={filters.role} onChange={updateFilter("role")}>
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -86,23 +86,20 @@ export default function Dashboard() {
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label>Status</label>
+          </Field>
+          <Field label="Status">
             <select value={filters.status} onChange={updateFilter("status")}>
               <option value="">All</option>
               <option value="Active">Active</option>
               <option value="Locked">Locked</option>
             </select>
-          </div>
-          <div className="field">
-            <label>Created From</label>
+          </Field>
+          <Field label="Created From">
             <input type="date" value={filters.createdFrom} onChange={updateFilter("createdFrom")} />
-          </div>
-          <div className="field">
-            <label>Created To</label>
+          </Field>
+          <Field label="Created To">
             <input type="date" value={filters.createdTo} onChange={updateFilter("createdTo")} />
-          </div>
+          </Field>
         </div>
         <div className="row-actions">
           <button className="btn btn-primary" type="submit">Search</button>
@@ -132,14 +129,14 @@ export default function Dashboard() {
                 <td>{u.username}</td>
                 <td>{u.full_name || "—"}</td>
                 <td className="wrap-anywhere">{u.email}</td>
-                <td>{u.role}</td>
+                <td>{ROLE_LABELS[u.role] || u.role}</td>
                 <td>
                   <span className={`badge ${u.is_locked ? "badge-error" : "badge-success"}`}>{u.is_locked ? "Locked" : "Active"}</span>
                 </td>
                 <td>{u.failed_attempts}</td>
                 <td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(u.created_at).toLocaleString()}</td>
-                <td><div className="row-actions">
+                <td className="actions-cell"><div className="row-actions">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(u)}>
                     {u.is_locked ? "Unlock" : "Lock"}
                   </button>

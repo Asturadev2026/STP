@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { changePassword } from "../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
+import { getErrorMessage } from "../../utils/apiError";
 
 export default function ChangePassword() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -31,7 +32,7 @@ export default function ChangePassword() {
         setError(result.message);
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Could not change password.");
+      setError(getErrorMessage(err, "Could not change password."));
     } finally {
       setLoading(false);
     }

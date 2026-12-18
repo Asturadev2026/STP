@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { deleteAdmin, getAdmins, lockAdmin, resetAdminPassword, unlockAdmin } from "../../api/superAdminApi";
 import { useToast } from "../../context/ToastContext";
+import Field from "../../components/Field/Field";
 
 const ROLE_OPTIONS = [
   { value: "ADMIN", label: "Admin" },
@@ -64,8 +65,7 @@ export default function ManageAdmins() {
       <form className="card" onSubmit={handleSearch}>
         <h3>Search &amp; Filter</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
-          <div className="field">
-            <label>Role</label>
+          <Field label="Role">
             <select value={filters.role} onChange={updateFilter("role")}>
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -73,19 +73,17 @@ export default function ManageAdmins() {
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label>Username / Employee ID</label>
+          </Field>
+          <Field label="Username / Employee ID">
             <input value={filters.search} onChange={updateFilter("search")} placeholder="Search..." />
-          </div>
-          <div className="field">
-            <label>Status</label>
+          </Field>
+          <Field label="Status">
             <select value={filters.status} onChange={updateFilter("status")}>
               <option value="">All</option>
               <option value="Active">Active</option>
               <option value="Locked">Locked</option>
             </select>
-          </div>
+          </Field>
         </div>
         <div className="row-actions">
           <button className="btn btn-primary" type="submit">Search</button>
@@ -122,7 +120,7 @@ export default function ManageAdmins() {
                 <td>{a.failed_attempts}</td>
                 <td>{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : "—"}</td>
                 <td>{new Date(a.created_at).toLocaleString()}</td>
-                <td><div className="row-actions">
+                <td className="actions-cell"><div className="row-actions">
                   <button className="btn btn-secondary btn-sm" onClick={() => handleLockToggle(a)}>
                     {a.is_locked ? "Unlock" : "Lock"}
                   </button>

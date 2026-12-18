@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { getAccounts, getDropdowns, getFxRates, submitBulkPayment } from "../../api/bulkPaymentApi";
 import { uploadDocuments } from "../../api/documentsApi";
 import { useToast } from "../../context/ToastContext";
+import Field from "../../components/Field/Field";
+import { getErrorMessage } from "../../utils/apiError";
 
 const emptyRow = () => ({
   beneficiaryName: "",
@@ -154,7 +156,7 @@ export default function BulkPayment() {
         showToast(res.message, "error");
       }
     } catch (err) {
-      showToast(err.response?.data?.message || "Submission failed.", "error");
+      showToast(getErrorMessage(err, "Submission failed."), "error");
     } finally {
       setSubmitting(false);
     }
@@ -165,8 +167,7 @@ export default function BulkPayment() {
       <h1>New bulk payment</h1>
 
       <div className="card">
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label>Remitter account</label>
+        <Field label="Remitter account" style={{ marginBottom: 0 }}>
           <select value={remitterAccountId} onChange={(e) => setRemitterAccountId(e.target.value)}>
             {accounts.map((a) => (
               <option key={a.account_id} value={a.account_id}>
@@ -174,7 +175,7 @@ export default function BulkPayment() {
               </option>
             ))}
           </select>
-        </div>
+        </Field>
       </div>
 
       <form onSubmit={handleSubmit} style={{ marginTop: 16 }}>
@@ -190,20 +191,16 @@ export default function BulkPayment() {
             </div>
             {/* Who is being paid */}
             <div className="form-grid" style={{ marginTop: 16 }}>
-              <div className="field">
-                <label>Beneficiary name</label>
+              <Field label="Beneficiary name">
                 <input value={row.beneficiaryName} onChange={(e) => updateRow(index, "beneficiaryName", e.target.value)} required />
-              </div>
-              <div className="field">
-                <label>IBAN</label>
+              </Field>
+              <Field label="IBAN">
                 <input value={row.iban} onChange={(e) => updateRow(index, "iban", e.target.value)} />
-              </div>
-              <div className="field">
-                <label>BIC / SWIFT</label>
+              </Field>
+              <Field label="BIC / SWIFT">
                 <input value={row.bic} onChange={(e) => updateRow(index, "bic", e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Country</label>
+              </Field>
+              <Field label="Country">
                 <select value={row.countryCode} onChange={(e) => updateRow(index, "countryCode", e.target.value)}>
                   <option value="">—</option>
                   {dropdowns.countries.map((c) => (
@@ -212,9 +209,8 @@ export default function BulkPayment() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="field">
-                <label>Purpose</label>
+              </Field>
+              <Field label="Purpose">
                 <select value={row.purposeCode} onChange={(e) => updateRow(index, "purposeCode", e.target.value)}>
                   <option value="">—</option>
                   {dropdowns.purpose_codes.map((p) => (
@@ -223,13 +219,12 @@ export default function BulkPayment() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </Field>
             </div>
 
             {/* How much: currency and the linked receive/send amounts always sit together */}
             <div className="form-grid form-grid-amounts">
-              <div className="field">
-                <label>Currency</label>
+              <Field label="Currency">
                 <select value={row.currency} onChange={(e) => updateRow(index, "currency", e.target.value)}>
                   {dropdowns.currencies.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -237,10 +232,9 @@ export default function BulkPayment() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </Field>
               {row.currency === remitterCurrency ? (
-                <div className="field">
-                  <label>Amount</label>
+                <Field label="Amount">
                   <input
                     type="number"
                     min="0"
@@ -249,11 +243,10 @@ export default function BulkPayment() {
                     onChange={(e) => updateAmount(index, e.target.value)}
                     required
                   />
-                </div>
+                </Field>
               ) : (
                 <>
-                  <div className="field">
-                    <label>Beneficiary receives ({row.currency})</label>
+                  <Field label={<>Beneficiary receives ({row.currency})</>}>
                     <input
                       type="number"
                       min="0"
@@ -262,9 +255,8 @@ export default function BulkPayment() {
                       onChange={(e) => updateAmount(index, e.target.value)}
                       required
                     />
-                  </div>
-                  <div className="field">
-                    <label>You send ({remitterCurrency})</label>
+                  </Field>
+                  <Field label={<>You send ({remitterCurrency})</>}>
                     <input
                       type="number"
                       min="0"
@@ -278,7 +270,7 @@ export default function BulkPayment() {
                         1 {row.currency} ≈ {(fxRates[row.currency] / fxRates[remitterCurrency]).toFixed(4)} {remitterCurrency}
                       </span>
                     )}
-                  </div>
+                  </Field>
                 </>
               )}
             </div>
@@ -286,8 +278,7 @@ export default function BulkPayment() {
         ))}
 
         <div className="card">
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label>Supporting documents (optional)</label>
+          <Field label="Supporting documents (optional)" style={{ marginBottom: 0 }}>
             <input
               key={fileInputKey}
               type="file"
@@ -299,7 +290,7 @@ export default function BulkPayment() {
                 {documentFiles.length} file(s) selected — uploaded once the payment is submitted.
               </span>
             )}
-          </div>
+          </Field>
         </div>
 
         <div className="flex-between" style={{ marginTop: 16 }}>

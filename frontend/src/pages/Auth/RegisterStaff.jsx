@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { registerStaff } from "../../api/authApi";
 import { useAuth } from "../../context/AuthContext";
+import Field from "../../components/Field/Field";
+import { getErrorMessage } from "../../utils/apiError";
 
 // Mirrors the backend's strict creation hierarchy (UserRoles.CanCreate in Models/Entities/User.cs):
 // SUPER_ADMIN creates only ADMIN; ADMIN creates only RM/PAYMENT_TEAM.
@@ -42,7 +44,7 @@ export default function RegisterStaff() {
         setError(res.message);
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Could not register staff member.");
+      setError(getErrorMessage(err, "Could not register staff member."));
     }
   };
 
@@ -50,28 +52,23 @@ export default function RegisterStaff() {
     <div className="page-narrow">
       <div className="card">
         <h1>Register Staff</h1>
-        <p style={{ color: "var(--color-text-light)", marginBottom: 16 }}>Admin portal — register staff</p>
+        <p style={{ color: "var(--color-text-light)", marginBottom: 16 }}>Create a staff account. A temporary password is emailed to the address you enter.</p>
         {error && <div className="alert alert-error">{error}</div>}
         {successMessage && <div className="alert alert-success">{successMessage}</div>}
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Employee ID</label>
+          <Field label="Employee ID">
             <input value={form.employeeId} onChange={update("employeeId")} placeholder="e.g. EMP001" required />
-          </div>
-          <div className="field">
-            <label>Employee Name</label>
+          </Field>
+          <Field label="Employee Name">
             <input value={form.employeeName} onChange={update("employeeName")} placeholder="e.g. John Doe" required />
-          </div>
-          <div className="field">
-            <label>Email Address</label>
+          </Field>
+          <Field label="Email Address">
             <input type="email" value={form.email} onChange={update("email")} placeholder="name@company.com" required />
-          </div>
-          <div className="field">
-            <label>Phone Number</label>
+          </Field>
+          <Field label="Phone Number">
             <input value={form.phoneNumber} onChange={update("phoneNumber")} placeholder="e.g. +1234567890" />
-          </div>
-          <div className="field">
-            <label>Assign Role</label>
+          </Field>
+          <Field label="Assign Role">
             <select value={form.role} onChange={update("role")}>
               {creatableRoles.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -79,7 +76,7 @@ export default function RegisterStaff() {
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
           <button className="btn btn-primary" type="submit" style={{ width: "100%" }}>
             Register Staff
           </button>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMyPayments } from "../../api/bulkPaymentApi";
+import { usePagination } from "../../components/Pagination/Pagination";
+import { statusLabel } from "../../utils/format";
 
 const STATUS_BADGE = {
   AWAITING_APPROVAL: "badge-warning",
@@ -12,6 +14,7 @@ const STATUS_BADGE = {
 
 export default function PaymentHistory() {
   const [jobs, setJobs] = useState([]);
+  const { pageItems: pagedJobs, pagination } = usePagination(jobs);
 
   useEffect(() => {
     getMyPayments().then(setJobs).catch(() => setJobs([]));
@@ -34,7 +37,7 @@ export default function PaymentHistory() {
             </tr>
           </thead>
           <tbody>
-            {jobs.map((job) => (
+            {pagedJobs.map((job) => (
               <tr key={job.id}>
                 <td>{job.id.slice(0, 8)}…</td>
                 <td>{job.currency}</td>
@@ -42,7 +45,7 @@ export default function PaymentHistory() {
                 <td>{job.success_count}</td>
                 <td>{job.failed_count}</td>
                 <td>
-                  <span className={`badge ${STATUS_BADGE[job.status] || "badge-neutral"}`}>{job.status}</span>
+                  <span className={`badge ${STATUS_BADGE[job.status] || "badge-neutral"}`}>{statusLabel(job.status)}</span>
                 </td>
                 <td className="nowrap">{new Date(job.created_at).toLocaleString()}</td>
               </tr>
@@ -56,6 +59,7 @@ export default function PaymentHistory() {
             )}
           </tbody>
         </table></div>
+        {pagination}
       </div>
     </div>
   );

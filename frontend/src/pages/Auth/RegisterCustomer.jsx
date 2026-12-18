@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { registerCustomer } from "../../api/authApi";
+import Field from "../../components/Field/Field";
+import { getErrorMessage } from "../../utils/apiError";
 
 const emptyForm = { fullName: "", registrationNumber: "", email: "", phoneNumber: "" };
 
@@ -28,7 +30,7 @@ export default function RegisterCustomer() {
         setError(res.message);
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Could not register customer.");
+      setError(getErrorMessage(err, "Could not register customer."));
     }
   };
 
@@ -40,27 +42,23 @@ export default function RegisterCustomer() {
         {error && <div className="alert alert-error">{error}</div>}
         {successMessage && <div className="alert alert-success">{successMessage}</div>}
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Full Name</label>
+          <Field label="Full Name">
             <input value={form.fullName} onChange={update("fullName")} placeholder="e.g. Jane Smith" required />
-          </div>
-          <div className="field">
-            <label>Registration / Reference Number</label>
+          </Field>
+          <Field label="Registration / Reference Number">
             <input
               value={form.registrationNumber}
               onChange={update("registrationNumber")}
               placeholder="National ID or business reg. no."
               required
             />
-          </div>
-          <div className="field">
-            <label>Email Address</label>
+          </Field>
+          <Field label="Email Address">
             <input type="email" value={form.email} onChange={update("email")} placeholder="customer@example.com" required />
-          </div>
-          <div className="field">
-            <label>Phone Number</label>
+          </Field>
+          <Field label="Phone Number">
             <input value={form.phoneNumber} onChange={update("phoneNumber")} placeholder="e.g. +1234567890" />
-          </div>
+          </Field>
           <button className="btn btn-primary" type="submit" style={{ width: "100%" }}>
             Register Customer
           </button>

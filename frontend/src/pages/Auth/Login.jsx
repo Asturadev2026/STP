@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getCaptcha, loginUser } from "../../api/authApi";
 import AuthLayout from "../../layout/AuthLayout";
+import { getErrorMessage } from "../../utils/apiError";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -34,7 +35,7 @@ export default function Login() {
         refreshCaptcha();
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed. Please try again.");
+      setError(getErrorMessage(err, "Login failed. Please try again."));
       refreshCaptcha();
     } finally {
       setLoading(false);

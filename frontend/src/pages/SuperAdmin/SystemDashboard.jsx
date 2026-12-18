@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSystemDashboard } from "../../api/superAdminApi";
+import { statusLabel } from "../../utils/format";
 
 export default function SystemDashboard() {
   const [summary, setSummary] = useState(null);
@@ -29,7 +30,7 @@ export default function SystemDashboard() {
           <h3>Jobs by status</h3>
           {summary.jobs_by_status.map((j) => (
             <div key={j.status} className="flex-between">
-              <span>{j.status}</span>
+              <span>{statusLabel(j.status)}</span>
               <strong>{j.count}</strong>
             </div>
           ))}

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getSecurityLogActions, getSecurityLogSummary, getSecurityLogs, getSecurityLogsExportUrl } from "../../api/adminApi";
+import Field from "../../components/Field/Field";
+import { usePagination } from "../../components/Pagination/Pagination";
 
 const emptyFilters = { username: "", action: "", status: "", dateFrom: "", dateTo: "" };
 
@@ -13,12 +15,16 @@ function formatDetails(raw) {
   }
 }
 
+// Lets a long identifier like SUPER_ADMIN_DELETE_ADMIN wrap after an underscore instead of mid-word.
+const breakable = (text) => String(text).replace(/_/g, "_\u200B");
+
 export default function SecurityLogs() {
   const [tab, setTab] = useState("logs");
   const [logs, setLogs] = useState([]);
   const [summary, setSummary] = useState(null);
   const [actions, setActions] = useState([]);
   const [filters, setFilters] = useState(emptyFilters);
+  const { pageItems: pagedLogs, pagination: logsPagination } = usePagination(logs);
 
   useEffect(() => {
     getSecurityLogActions().then(setActions).catch(() => setActions([]));
@@ -61,12 +67,10 @@ export default function SecurityLogs() {
           <form className="card" onSubmit={handleSearch}>
             <h3>Search &amp; Filter</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 16 }}>
-              <div className="field">
-                <label>Username</label>
+              <Field label="Username">
                 <input value={filters.username} onChange={updateFilter("username")} placeholder="Search username..." />
-              </div>
-              <div className="field">
-                <label>Action</label>
+              </Field>
+              <Field label="Action">
                 <select value={filters.action} onChange={updateFilter("action")}>
                   <option value="">All Actions</option>
                   {actions.map((a) => (
@@ -75,24 +79,21 @@ export default function SecurityLogs() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="field">
-                <label>Status</label>
+              </Field>
+              <Field label="Status">
                 <select value={filters.status} onChange={updateFilter("status")}>
                   <option value="">All Statuses</option>
                   <option value="SUCCESS">Success</option>
                   <option value="FAILED">Failed</option>
                   <option value="PENDING">Pending</option>
                 </select>
-              </div>
-              <div className="field">
-                <label>Date From</label>
+              </Field>
+              <Field label="Date From">
                 <input type="date" value={filters.dateFrom} onChange={updateFilter("dateFrom")} />
-              </div>
-              <div className="field">
-                <label>Date To</label>
+              </Field>
+              <Field label="Date To">
                 <input type="date" value={filters.dateTo} onChange={updateFilter("dateTo")} />
-              </div>
+              </Field>
             </div>
             <div className="row-actions">
               <button className="btn btn-primary" type="submit">Search</button>
@@ -118,7 +119,7 @@ export default function SecurityLogs() {
                   </tr>
                 </thead>
                 <tbody>
-                  {logs.map((log) => (
+                  {pagedLogs.map((log) => (
                     <tr key={log.id}>
                       <td className="nowrap">{new Date(log.created_at).toLocaleString()}</td>
                       <td>{log.username || "—"}</td>
@@ -140,21 +141,22 @@ export default function SecurityLogs() {
                 </tbody>
               </table>
             </div>
+            {logsPagination}
           </div>
         </>
       )}
 
       {tab === "summary" && summary && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
+        <div className="card-grid">
           <div className="card">
             <h3>Total Events Today</h3>
-            <div style={{ fontSize: "var(--font-size-3xl)", fontWeight: 700 }}>{summary.total}</div>
+            <div className="stat-value">{summary.total}</div>
           </div>
           <div className="card">
             <h3>By Status</h3>
             {summary.by_status.map((s) => (
               <div key={s.status} className="flex-between">
-                <span>{s.status}</span>
+                <span>{breakable(s.status)}</span>
                 <strong>{s.count}</strong>
               </div>
             ))}
@@ -163,7 +165,7 @@ export default function SecurityLogs() {
             <h3>By Action</h3>
             {summary.by_action.map((a) => (
               <div key={a.action} className="flex-between">
-                <span>{a.action}</span>
+                <span>{breakable(a.action)}</span>
                 <strong>{a.count}</strong>
               </div>
             ))}

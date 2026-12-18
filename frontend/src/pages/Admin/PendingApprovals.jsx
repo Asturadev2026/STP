@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { approvePayment, getApprovalDetail, getPendingApprovals, rejectPayment } from "../../api/approvalApi";
 import { getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
 import { useToast } from "../../context/ToastContext";
+import { getErrorMessage } from "../../utils/apiError";
+import Field from "../../components/Field/Field";
 
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return "—";
@@ -106,7 +108,7 @@ export default function PendingApprovals() {
       showToast(result.message, result.success ? "success" : "error");
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Approval failed.", "error");
+      showToast(getErrorMessage(err, "Approval failed."), "error");
     }
   };
 
@@ -118,7 +120,7 @@ export default function PendingApprovals() {
       setReason("");
       load();
     } catch (err) {
-      showToast(err.response?.data?.message || "Rejection failed.", "error");
+      showToast(getErrorMessage(err, "Rejection failed."), "error");
     }
   };
 
@@ -148,7 +150,7 @@ export default function PendingApprovals() {
           </div>
 
           {expandedJobId === a.job_id && (
-            <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--color-border)" }}>
+            <div className="detail-panel" style={{ marginTop: 16 }}>
               {loadingDetail && !details[a.job_id] ? (
                 <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
               ) : (
@@ -209,15 +211,20 @@ export default function PendingApprovals() {
           )}
 
           {rejectingId === a.approval_id && (
-            <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-              <input
-                placeholder="Rejection reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                style={{ flex: 1, padding: "8px 12px", border: "1px solid var(--color-border)", borderRadius: 8 }}
-              />
-              <button className="btn btn-danger btn-sm" onClick={() => handleReject(a.approval_id)}>
+            <div className="reject-row">
+              <Field label="Rejection reason" style={{ flex: 1, marginBottom: 0 }}>
+                <input
+                  placeholder="Why is this payment being rejected?"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  autoFocus
+                />
+              </Field>
+              <button className="btn btn-danger" onClick={() => handleReject(a.approval_id)}>
                 Confirm reject
+              </button>
+              <button className="btn btn-secondary" onClick={() => setRejectingId(null)}>
+                Cancel
               </button>
             </div>
           )}
