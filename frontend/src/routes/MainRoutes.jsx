@@ -26,6 +26,10 @@ import NotFound from "../pages/NotFound";
 
 const STAFF_ROLES = ["ADMIN", "SUPER_ADMIN", "RM", "PAYMENT_TEAM"];
 
+import SubmitInward from "../pages/Inward/SubmitInward";
+import CoverSimulator from "../pages/Inward/CoverSimulator";
+import InwardPayments from "../pages/Inward/InwardPayments";
+
 export default function MainRoutes() {
   return (
     <Routes>
@@ -58,7 +62,13 @@ export default function MainRoutes() {
           <Route path="/admin/charges" element={<ChargeRules />} />
         </Route>
 
+        <Route element={<ProtectedRoute roles={["ADMIN", "SUPER_ADMIN"]} />}>
+          <Route path="/inward/submit" element={<SubmitInward />} />
+          <Route path="/inward/simulator" element={<CoverSimulator />} />
+        </Route>
+
         <Route element={<ProtectedRoute roles={["ADMIN", "SUPER_ADMIN", "PAYMENT_TEAM"]} />}>
+          <Route path="/inward/payments" element={<InwardPayments />} />
           <Route path="/admin/security-logs" element={<SecurityLogs />} />
         </Route>
 

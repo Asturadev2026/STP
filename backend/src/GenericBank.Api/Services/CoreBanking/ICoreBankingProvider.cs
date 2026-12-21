@@ -22,6 +22,8 @@ public record RemittanceRequest(
     string? PurposeCode,
     string? CountryCode);
 
+public record InwardPostingResult(bool Success, string? PostingRef, string Message);
+
 public record RemittanceResult(bool Success, string? RemittanceId, string Message);
 
 /// <summary>
@@ -46,4 +48,12 @@ public interface ICoreBankingProvider
 
     /// <summary>Returns previously-held funds to an account (rejection, expiry, or a failed row).</summary>
     Task ReleaseFundsAsync(string accountId, decimal amount);
+
+    /// <summary>
+    /// Posts an inward credit: debits the bank's nostro (correspondent) account and credits the
+    /// customer account, returning a posting reference. Must be idempotent on
+    /// <paramref name="paymentRef"/> — a second call for the same payment returns the original
+    /// posting and never moves money twice.
+    /// </summary>
+    Task<InwardPostingResult> PostInwardCreditAsync(string paymentRef, string accountId, string currency, decimal amount);
 }

@@ -20,6 +20,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
+// Lets Dapper map snake_case columns (e.g. value_date) onto PascalCase properties (ValueDate).
+Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>
@@ -77,6 +80,9 @@ builder.Services.AddHttpClient<ISwiftMessageGenerator, OpenAiSwiftMessageGenerat
 builder.Services.AddHttpClient<IDocumentVerificationService, OpenAiDocumentVerificationService>();
 
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IInwardRepository, InwardRepository>();
+builder.Services.AddSingleton<GenericBank.Api.Services.Inward.INameMatcher, GenericBank.Api.Services.Inward.NameMatcher>();
+builder.Services.AddScoped<GenericBank.Api.Services.Inward.IInwardService, GenericBank.Api.Services.Inward.InwardService>();
 builder.Services.AddScoped<ISystemConfigRepository, SystemConfigRepository>();
 builder.Services.AddScoped<ISecurityLogRepository, SecurityLogRepository>();
 builder.Services.AddScoped<ITransactionSecurityLogRepository, TransactionSecurityLogRepository>();

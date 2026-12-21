@@ -935,3 +935,68 @@ table.settings-table th:nth-child(3) { width: 20%; }
   font-size: var(--font-size-xs);
   color: var(--color-text-light);
 }
+
+/* Inward remittance: raw SWIFT message boxes, side-by-side comparison, checks and timeline */
+.mono-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: var(--color-bg-muted);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+textarea.mono-edit {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.compare-grid h4 {
+  margin-bottom: 8px;
+}
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.check-list li {
+  padding: 4px 0;
+  overflow-wrap: break-word;
+}
+
+.check-pass strong { color: var(--color-success); }
+.check-fail strong { color: var(--color-error); }
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--color-border);
+}
+
+.timeline li {
+  padding: 4px 0 8px;
+}
+
+.timeline-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+
+@media (max-width: 1023px) {
+  .compare-grid { grid-template-columns: minmax(0, 1fr); }
+}

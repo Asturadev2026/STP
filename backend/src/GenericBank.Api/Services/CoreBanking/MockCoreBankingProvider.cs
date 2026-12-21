@@ -116,6 +116,53 @@ public class MockCoreBankingProvider : ICoreBankingProvider
         _logger.LogInformation("[MockCoreBankingProvider] Released {Amount} on {AccountId}", amount, accountId);
     }
 
+    public async Task<InwardPostingResult> PostInwardCreditAsync(string paymentRef, string accountId, string currency, decimal amount)
+    {
+        using var conn = _dbFactory.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        // The unique constraint on payment_ref is the "never credit twice" guard: only the call
+        // that wins this insert moves money; any repeat gets the original posting back.
+        var postingRef = $"MOCK-POST-{Guid.NewGuid():N}"[..21].ToUpperInvariant();
+        var inserted = await conn.ExecuteAsync(
+            @"INSERT INTO mock_inward_postings (posting_ref, payment_ref, account_id, currency, amount)
+              VALUES (@PostingRef, @PaymentRef, @AccountId, @Currency, @Amount)
+              ON CONFLICT (payment_ref) DO NOTHING",
+            new { PostingRef = postingRef, PaymentRef = paymentRef, AccountId = accountId, Currency = currency, Amount = amount }, tx);
+
+        if (inserted == 0)
+        {
+            var existing = await conn.QuerySingleAsync<string>(
+                "SELECT posting_ref FROM mock_inward_postings WHERE payment_ref = @PaymentRef", new { PaymentRef = paymentRef }, tx);
+            tx.Commit();
+            return new InwardPostingResult(true, existing, "Already posted; no further movement.");
+        }
+
+        var credited = await conn.ExecuteAsync(
+            @"UPDATE mock_core_banking_accounts SET available_balance = available_balance + @Amount
+              WHERE account_id = @AccountId AND currency = @Currency AND is_active AND NOT is_frozen",
+            new { AccountId = accountId, Currency = currency, Amount = amount }, tx);
+        if (credited == 0)
+        {
+            tx.Rollback();
+            return new InwardPostingResult(false, null, "Customer account not found, inactive or in a different currency.");
+        }
+
+        // Nostro rows are created on demand with a large opening balance (mock only).
+        await conn.ExecuteAsync(
+            @"INSERT INTO mock_nostro_accounts (currency, balance) VALUES (@Currency, 10000000)
+              ON CONFLICT (currency) DO NOTHING", new { Currency = currency }, tx);
+        await conn.ExecuteAsync(
+            "UPDATE mock_nostro_accounts SET balance = balance - @Amount WHERE currency = @Currency",
+            new { Currency = currency, Amount = amount }, tx);
+
+        tx.Commit();
+        _logger.LogInformation("[MockCoreBankingProvider] Inward credit {Amount} {Currency} to {AccountId}, posting {PostingRef}",
+            amount, currency, accountId, postingRef);
+        return new InwardPostingResult(true, postingRef, "Posted.");
+    }
+
     private static CustomerAccount ToCustomerAccount(AccountRow r) =>
         new(r.AccountId, r.Iban, r.Name, r.Currency, r.BranchId, r.BranchName, r.IsActive, r.IsFrozen, r.AvailableBalance);
 

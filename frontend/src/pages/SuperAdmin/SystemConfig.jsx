@@ -14,6 +14,7 @@ const SECURITY_SETTING_KEYS = [
 const OTHER_SETTING_KEYS = [
   { key: "approval_expiry_hours", label: "Payment Approval Expiry (hours)" },
   { key: "payment_team_notification_emails", label: "Payment-Team Notification Emails" },
+  { key: "inward_name_match_threshold", label: "Inward Name Match Threshold (0-100)" },
 ];
 
 function parseValue(raw) {

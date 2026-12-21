@@ -13,6 +13,9 @@ export const ROLE_LABELS = {
 
 const PAYMENT_HISTORY = { to: "/admin/remittances", label: "Payment History", desc: "View completed, failed and rejected payments", icon: "📒" };
 const SECURITY_LOGS = { to: "/admin/security-logs", label: "Security Logs", desc: "Audit trail of account and login activity", icon: "🛡️" };
+const INWARD_PAYMENTS = { to: "/inward/payments", label: "Inward Remittances", desc: "Incoming international payments and their review queue", icon: "📥" };
+const INWARD_SUBMIT = { to: "/inward/submit", label: "Submit Inward Payment", desc: "Enter an incoming payment (generates a mock MT103)", icon: "✉️" };
+const INWARD_SIM = { to: "/inward/simulator", label: "Correspondent Bank Simulator", desc: "Send mock MT910 / MT942 cover messages", icon: "🏦" };
 const CHARGE_RULES = { to: "/admin/charges", label: "Charge Rules", desc: "Configure commission and fee schedules", icon: "💳" };
 
 export const NAV_BY_ROLE = {
@@ -26,11 +29,14 @@ export const NAV_BY_ROLE = {
     PAYMENT_HISTORY,
     { to: "/register-customer", label: "Register Customer", desc: "Onboard a new customer account", icon: "➕" },
   ],
-  PAYMENT_TEAM: [PAYMENT_HISTORY, SECURITY_LOGS],
+  PAYMENT_TEAM: [PAYMENT_HISTORY, INWARD_PAYMENTS, SECURITY_LOGS],
   ADMIN: [
     { to: "/admin/dashboard", label: "Dashboard", desc: "Staff overview and account management", icon: "📊" },
     CHARGE_RULES,
     PAYMENT_HISTORY,
+    INWARD_SUBMIT,
+    INWARD_SIM,
+    INWARD_PAYMENTS,
     SECURITY_LOGS,
     { to: "/register-staff", label: "Register Staff", desc: "Add a new RM or transaction viewer", icon: "➕" },
   ],
@@ -41,6 +47,9 @@ export const NAV_BY_ROLE = {
     { to: "/super-admin/transaction-security-log", label: "Security Transactions", desc: "Per-login security scorecards", icon: "🔐" },
     CHARGE_RULES,
     PAYMENT_HISTORY,
+    INWARD_SUBMIT,
+    INWARD_SIM,
+    INWARD_PAYMENTS,
     SECURITY_LOGS,
     { to: "/register-staff", label: "Register Admin", desc: "Add a new admin account", icon: "➕" },
   ],
