@@ -68,6 +68,19 @@ public class InwardService : IInwardService
         var id = await _repo.InsertPaymentAsync(payment, userId);
         await _repo.AddEventAsync(id, "MT103_RECEIVED", $"MT103 {reference} stored for {amount:0.00} {currency}.", actor);
 
+        // An account number that does not exist is bounced straight back to the sender. It is not
+        // a decision for the Payment Team, so it never appears in their pages (status RETURNED is
+        // hidden from the default list and only the outside-bank simulator shows it).
+        if (await _repo.FindAccountAsync(payment.BeneficiaryAccount) is null)
+        {
+            var reason = $"Account not found: '{payment.BeneficiaryAccount}' does not exist at ZBank.";
+            var checkJson = JsonSerializer.Serialize(new[] { new CheckResult("Account", false, reason) });
+            await _repo.SetEvaluationAsync(id, "RETURNED", checkJson, JsonSerializer.Serialize(new[] { reason }), null, null);
+            await _repo.AddEventAsync(id, "RETURNED", reason + " Payment returned to sender.", "system");
+            await AuditAsync("INWARD_RETURNED", payment, null);
+            return (true, "Returned by beneficiary bank: account not found.", id);
+        }
+
         // A cover may have arrived before this MT103 — pick it up now.
         var early = await _repo.GetUnmatchedCoverAsync(reference);
         if (early is not null)

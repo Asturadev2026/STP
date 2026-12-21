@@ -157,7 +157,7 @@ export default function SubmitInward() {
         <div className="card">
           <h3>MT103 generated</h3>
           <p>
-            <span className="badge badge-warning">{created.payment.status.replace(/_/g, " ")}</span>{" "}
+            <span className={`badge ${created.payment.status === "RETURNED" ? "badge-error" : "badge-warning"}`}>{created.payment.status.replace(/_/g, " ")}</span>{" "}
             {created.message}
           </p>
           <pre className="mono-box">{created.payment.mt103_text}</pre>

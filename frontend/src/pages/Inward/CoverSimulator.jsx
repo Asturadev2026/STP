@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { buildCoverMessage, getAwaitingCover, sendCoverMessage } from "../../api/inwardApi";
+import { buildCoverMessage, getAwaitingCover, getInwardPayments, sendCoverMessage } from "../../api/inwardApi";
 import { usePagination } from "../../components/Pagination/Pagination";
 import { useToast } from "../../context/ToastContext";
 import { getErrorMessage } from "../../utils/apiError";
@@ -12,7 +12,11 @@ export default function CoverSimulator() {
   const [busy, setBusy] = useState(false);
   const { showToast } = useToast();
 
-  const load = () => getAwaitingCover().then(setPayments).catch(() => setPayments([]));
+  const [returned, setReturned] = useState([]);
+  const load = () => {
+    getAwaitingCover().then(setPayments).catch(() => setPayments([]));
+    getInwardPayments("RETURNED").then(setReturned).catch(() => setReturned([]));
+  };
   useEffect(() => {
     load();
   }, []);
@@ -107,6 +111,44 @@ export default function CoverSimulator() {
           </>
         )}
       </div>
+
+      {returned.length > 0 && (
+        <div className="card">
+          <h3>Returned by beneficiary bank</h3>
+          <p style={{ color: "var(--color-text-light)", marginBottom: 12 }}>
+            MT103s sent to an account number that does not exist at the receiving bank. They are bounced back to the sender and never
+            reach the bank's Payment Team.
+          </p>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Account sent to</th>
+                  <th>Beneficiary</th>
+                  <th>Amount</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {returned.map((p) => (
+                  <tr key={p.id}>
+                    <td className="nowrap">{p.reference}</td>
+                    <td className="nowrap">{p.beneficiary_account}</td>
+                    <td>{p.beneficiary_name}</td>
+                    <td className="nowrap">
+                      {p.amount.toFixed(2)} {p.currency}
+                    </td>
+                    <td>
+                      <span className="badge badge-error">RETURNED</span> Account not found
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {editor && (
         <div className="card">

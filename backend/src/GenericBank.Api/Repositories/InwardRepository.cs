@@ -52,7 +52,7 @@ public class InwardRepository : IInwardRepository
         using var conn = _factory.CreateConnection();
         var rows = await conn.QueryAsync<InwardPayment>(
             $@"SELECT {PaymentCols} FROM inward_payments p LEFT JOIN users u ON u.id = p.decided_by
-               WHERE (@Status IS NULL OR p.status = @Status) ORDER BY p.created_at DESC LIMIT 500",
+               WHERE (@Status IS NULL AND p.status <> 'RETURNED' OR p.status = @Status) ORDER BY p.created_at DESC LIMIT 500",
             new { Status = status });
         return rows.ToList();
     }
