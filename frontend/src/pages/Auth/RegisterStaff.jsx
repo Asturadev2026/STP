@@ -60,7 +60,7 @@ export default function RegisterStaff() {
             <input value={form.employeeId} onChange={update("employeeId")} placeholder="e.g. EMP001" required />
           </Field>
           <Field label="Employee Name">
-            <input value={form.employeeName} onChange={update("employeeName")} placeholder="e.g. John Doe" required />
+            <input value={form.employeeName} onChange={update("employeeName")} placeholder="e.g. Kevin Ramsamy" required />
           </Field>
           <Field label="Email Address">
             <input type="email" value={form.email} onChange={update("email")} placeholder="name@company.com" required />

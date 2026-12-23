@@ -1,4 +1,4 @@
-# ZBank — Bulk Payment / STP Platform
+# BankOne — Bulk Payment / STP Platform
 
 A white-label bulk-payment / straight-through-processing (STP) platform: JWT + OTP auth,
 role-gated workflows (Customer / RM / Admin / Super Admin / Payment Team), a bulk-payment

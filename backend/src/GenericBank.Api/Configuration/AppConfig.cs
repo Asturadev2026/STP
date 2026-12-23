@@ -2,7 +2,7 @@ namespace GenericBank.Api.Configuration;
 
 public class BankConfig
 {
-    public string DisplayName { get; set; } = "ZBank";
+    public string DisplayName { get; set; } = "BankOne";
     public string HomeCurrency { get; set; } = "USD";
     public string ReferenceCurrency { get; set; } = "USD";
 }
@@ -23,7 +23,7 @@ public class SmtpConfig
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string FromEmail { get; set; } = string.Empty;
-    public string FromName { get; set; } = "ZBank";
+    public string FromName { get; set; } = "BankOne";
     public bool UseSsl { get; set; } = true;
 }
 

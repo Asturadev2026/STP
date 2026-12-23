@@ -23,7 +23,7 @@ public interface IInwardService
 /// </summary>
 public class InwardService : IInwardService
 {
-    private const string OurBic = "ZBANKUS33XXX";
+    private const string OurBic = "BKONMUMUXXX";
     private const string DefaultNameThreshold = "90";
 
     private readonly IInwardRepository _repo;
@@ -73,7 +73,7 @@ public class InwardService : IInwardService
         // hidden from the default list and only the outside-bank simulator shows it).
         if (await _repo.FindAccountAsync(payment.BeneficiaryAccount) is null)
         {
-            var reason = $"Account not found: '{payment.BeneficiaryAccount}' does not exist at ZBank.";
+            var reason = $"Account not found: '{payment.BeneficiaryAccount}' does not exist at BankOne.";
             var checkJson = JsonSerializer.Serialize(new[] { new CheckResult("Account", false, reason) });
             await _repo.SetEvaluationAsync(id, "RETURNED", checkJson, JsonSerializer.Serialize(new[] { reason }), null, null);
             await _repo.AddEventAsync(id, "RETURNED", reason + " Payment returned to sender.", "system");

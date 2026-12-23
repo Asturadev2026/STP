@@ -1,5 +1,5 @@
 
-/* --- CSS Variables: ZBank design system --- */
+/* --- CSS Variables: BankOne design system --- */
 :root {
   /* Brand: deep navy (headers, dark surfaces) + confident blue (actions/links) + a
      restrained gold accent used sparingly for emphasis (active nav underline, highlights) —
@@ -999,4 +999,17 @@ textarea.mono-edit {
 
 @media (max-width: 1023px) {
   .compare-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Bank logo shown on a light chip so any logo colours stay legible on the navy bars */
+.brand-logo-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.brand-logo-chip img {
+  display: block;
+  width: auto;
 }

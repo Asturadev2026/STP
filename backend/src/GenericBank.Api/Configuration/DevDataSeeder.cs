@@ -22,7 +22,7 @@ public static class DevDataSeeder
             new
             {
                 Username = "admin",
-                Email = "admin@zbank.local",
+                Email = "admin@bankone.local",
                 PasswordHash = PasswordHelper.Hash("Admin@12345"),
                 Role = "SUPER_ADMIN"
             });
@@ -33,7 +33,7 @@ public static class DevDataSeeder
             new
             {
                 Username = "customer",
-                Email = "customer@zbank.local",
+                Email = "customer@bankone.local",
                 PasswordHash = PasswordHelper.Hash("Customer@12345"),
                 Role = "CUSTOMER",
                 Segment = "RETAIL",

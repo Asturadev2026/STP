@@ -1,1 +1,1 @@
-export const APP_NAME = import.meta.env.VITE_APP_NAME || "ZBank";
+export const APP_NAME = import.meta.env.VITE_APP_NAME || "BankOne";

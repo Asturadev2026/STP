@@ -43,7 +43,7 @@ export default function RegisterCustomer() {
         {successMessage && <div className="alert alert-success">{successMessage}</div>}
         <form onSubmit={handleSubmit}>
           <Field label="Full Name">
-            <input value={form.fullName} onChange={update("fullName")} placeholder="e.g. Jane Smith" required />
+            <input value={form.fullName} onChange={update("fullName")} placeholder="e.g. Sandra Beeharry" required />
           </Field>
           <Field label="Registration / Reference Number">
             <input

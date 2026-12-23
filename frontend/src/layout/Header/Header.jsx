@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { APP_NAME } from "../../config/brand";
+import BrandLogo from "../../components/BrandLogo/BrandLogo";
 import { NAV_BY_ROLE, ROLE_LABELS } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 
@@ -19,8 +19,7 @@ export default function Header() {
     <header className="app-header">
       <div className="app-header-top">
         <Link to="/" className="app-header-brand">
-          <span className="mark-badge">Z</span>
-          {APP_NAME}
+          <BrandLogo />
         </Link>
         {user && (
           <div className="app-header-user">

@@ -1,4 +1,4 @@
-import { APP_NAME } from "../config/brand";
+import BrandLogo from "../components/BrandLogo/BrandLogo";
 
 const FEATURES = [
   { icon: "🔒", label: "Bank-grade encryption on every session" },
@@ -11,8 +11,7 @@ export default function AuthLayout({ children }) {
     <div className="auth-shell">
       <div className="auth-hero">
         <div className="auth-hero-mark">
-          <span className="mark-badge">Z</span>
-          {APP_NAME}
+          <BrandLogo variant="full" height={44} />
         </div>
         <div className="auth-hero-content">
           <h2>Bulk payments, handled with institutional-grade control.</h2>

@@ -12,7 +12,7 @@ public interface INameMatcher
 
 /// <summary>
 /// Fuzzy beneficiary-name comparison. Ignores case, accents, punctuation, titles and word
-/// order; accepts initials ("I. Ramjan"); tolerates small spelling variants. Returns a 0-100
+/// order; accepts initials ("K. Beeharry"); tolerates small spelling variants. Returns a 0-100
 /// score plus human-readable reasons so a reviewer can see why it scored what it did.
 /// </summary>
 public class NameMatcher : INameMatcher
