@@ -13,6 +13,7 @@ public class WatchlistEntry
     public DateTime? ListedDate { get; set; }
     public int RiskScore { get; set; }
     public string? Summary { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class AmlRule
@@ -20,8 +21,10 @@ public class AmlRule
     public string RuleCode { get; set; } = "";
     public string RuleName { get; set; } = "";
     public string Severity { get; set; } = "";
+    public string? Description { get; set; }
     public int Score { get; set; }
     public string? Regulation { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class CountryRisk
@@ -39,6 +42,8 @@ public class DecisionCode
     public string Label { get; set; } = "";
     public string Outcome { get; set; } = "";
     public string? Guidance { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int SortOrder { get; set; }
 }
 
 public class BeneficiaryHistory
@@ -112,3 +117,15 @@ public class ComplianceStats
 }
 
 public record ScreenRowInput(int RowIndex, string Name, string? Country, string Currency, decimal Amount, decimal AmountHome, string? PurposeCode);
+
+public class RulebookAuditItem
+{
+    public Guid Id { get; set; }
+    public string Entity { get; set; } = "";
+    public string EntityKey { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string? BeforeValue { get; set; }
+    public string? AfterValue { get; set; }
+    public string? ChangedByName { get; set; }
+    public DateTime ChangedAt { get; set; }
+}

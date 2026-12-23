@@ -17,6 +17,7 @@ const INWARD_PAYMENTS = { to: "/inward/payments", label: "Inward Remittances", d
 const INWARD_SUBMIT = { to: "/inward/submit", label: "Submit Inward Payment", desc: "Enter an incoming payment (generates a mock MT103)", icon: "✉️" };
 const INWARD_SIM = { to: "/inward/simulator", label: "Correspondent Bank Simulator", desc: "Send mock MT910 / MT942 cover messages", icon: "🏦" };
 const COMPLIANCE = { to: "/compliance", label: "Compliance", desc: "AML and watchlist flags with the full evidence", icon: "⚖️" };
+const RULEBOOK = { to: "/admin/rulebook", label: "Compliance Rulebook", desc: "AML rules, country risk, watchlist and screening limits", icon: "📚" };
 const CHARGE_RULES = { to: "/admin/charges", label: "Charge Rules", desc: "Configure commission and fee schedules", icon: "💳" };
 
 export const NAV_BY_ROLE = {
@@ -35,6 +36,7 @@ export const NAV_BY_ROLE = {
   ADMIN: [
     { to: "/admin/dashboard", label: "Dashboard", desc: "Staff overview and account management", icon: "📊" },
     CHARGE_RULES,
+    RULEBOOK,
     PAYMENT_HISTORY,
     INWARD_SUBMIT,
     INWARD_SIM,

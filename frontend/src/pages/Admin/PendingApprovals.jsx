@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { approvePayment, escalatePayment, getApprovalDetail, getPendingApprovals, rejectPayment } from "../../api/approvalApi";
-import { getDecisionCodes } from "../../api/complianceApi";
+import { getComplianceDetail, getDecisionCodes, invalidateComplianceDetail } from "../../api/complianceApi";
 import ComplianceDetail, { CASE_BADGE, caseLabel } from "../../components/Compliance/ComplianceDetail";
 import { getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
 import { useToast } from "../../context/ToastContext";
@@ -70,6 +70,7 @@ export default function PendingApprovals() {
   const [expandedJobId, setExpandedJobId] = useState(null);
   const [details, setDetails] = useState({}); // jobId -> { job, rows }
   const [documents, setDocuments] = useState({}); // jobId -> []
+  const [compliance, setCompliance] = useState({}); // jobId -> screening evidence (flagged payments only)
   const [loadingDetail, setLoadingDetail] = useState(false);
   // Decision form for a flagged payment: { approvalId, type: "approve" | "reject" | "escalate" }
   const [action, setAction] = useState(null);
@@ -84,10 +85,10 @@ export default function PendingApprovals() {
   }, []);
 
   const openAction = (approvalId, type, jobId) => {
-    setAction({ approvalId, type });
+    setAction({ approvalId, type, jobId });
     setDecisionCode("");
     setExplanation("");
-    if (expandedJobId !== jobId) toggleDetails(jobId);
+    if (expandedJobId !== jobId) toggleDetails(jobId, true);
   };
 
   const submitAction = async () => {
@@ -98,6 +99,9 @@ export default function PendingApprovals() {
       else if (action.type === "reject") result = await rejectPayment(action.approvalId, explanation, decisionCode);
       else result = await escalatePayment(action.approvalId, explanation);
       showToast(result.message, result.success ? "success" : "error");
+      const jobId = action.jobId;
+      invalidateComplianceDetail(jobId);
+      setCompliance((c) => { const n = { ...c }; delete n[jobId]; return n; }); // case status changed
       setAction(null);
       load();
     } catch (err) {
@@ -107,29 +111,48 @@ export default function PendingApprovals() {
     }
   };
 
-  const load = () => getPendingApprovals().then(setApprovals).catch(() => setApprovals([]));
+  // Everything a card's "View details" needs, fetched in parallel (the screening evidence used to be
+  // a second request that only started after the panel opened).
+  const fetchDetail = async (jobId, flagged) => {
+    const [detail, docs, comp] = await Promise.all([
+      getApprovalDetail(jobId),
+      getJobDocuments(jobId).catch(() => []),
+      flagged ? getComplianceDetail(jobId).catch(() => null) : Promise.resolve(null),
+    ]);
+    setDetails((d) => ({ ...d, [jobId]: detail }));
+    setDocuments((d) => ({ ...d, [jobId]: docs }));
+    if (comp) setCompliance((c) => ({ ...c, [jobId]: comp }));
+  };
+
+  const load = () =>
+    getPendingApprovals()
+      .then((list) => {
+        setApprovals(list);
+        // Warm the first few cards in the background so opening one is instant.
+        list.slice(0, 6).forEach((a) => fetchDetail(a.job_id, a.compliance_status !== "CLEAR").catch(() => {}));
+      })
+      .catch(() => setApprovals([]));
 
   useEffect(() => {
     load();
   }, []);
 
-  const toggleDetails = async (jobId) => {
+  const toggleDetails = async (jobId, flagged) => {
     if (expandedJobId === jobId) {
+      // Hiding the details also closes any decision form belonging to this payment.
+      const approvalId = approvals.find((x) => x.job_id === jobId)?.approval_id;
+      if (action?.jobId === jobId) setAction(null);
+      if (rejectingId === approvalId) setRejectingId(null);
       setExpandedJobId(null);
       return;
     }
     setExpandedJobId(jobId);
-    if (details[jobId]) {
+    if (details[jobId] && (!flagged || compliance[jobId])) {
       return;
     }
     setLoadingDetail(true);
     try {
-      const [detail, docs] = await Promise.all([
-        getApprovalDetail(jobId),
-        getJobDocuments(jobId).catch(() => []),
-      ]);
-      setDetails((d) => ({ ...d, [jobId]: detail }));
-      setDocuments((d) => ({ ...d, [jobId]: docs }));
+      await fetchDetail(jobId, flagged);
     } catch {
       showToast("Could not load payment details.", "error");
       setExpandedJobId(null);
@@ -178,7 +201,7 @@ export default function PendingApprovals() {
               </div>
             </div>
             <div className="row-actions">
-              <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(a.job_id)}>
+              <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(a.job_id, a.compliance_status !== "CLEAR")}>
                 {expandedJobId === a.job_id ? "Hide details" : "View details"}
               </button>
               {a.compliance_status === "ESCALATED" ? (
@@ -217,7 +240,7 @@ export default function PendingApprovals() {
                   {a.compliance_status !== "CLEAR" && (
                     <>
                       <h4 style={{ marginBottom: 8 }}>Compliance screening</h4>
-                      <ComplianceDetail jobId={a.job_id} />
+                      <ComplianceDetail jobId={a.job_id} data={compliance[a.job_id]} />
                     </>
                   )}
                   <h4 style={{ margin: a.compliance_status !== "CLEAR" ? "16px 0 8px" : "0 0 8px" }}>Beneficiaries</h4>

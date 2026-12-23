@@ -63,6 +63,7 @@ builder.Services.AddSingleton<ICoreBankingProvider, MockCoreBankingProvider>();
 builder.Services.AddHttpClient<IFxRateProvider, LiveFxRateProvider>();
 builder.Services.AddScoped<IFxRateService, FxRateService>();
 builder.Services.AddScoped<GenericBank.Api.Repositories.Interfaces.IComplianceRepository, GenericBank.Api.Repositories.ComplianceRepository>();
+builder.Services.AddScoped<GenericBank.Api.Repositories.Interfaces.IComplianceAdminRepository, GenericBank.Api.Repositories.ComplianceAdminRepository>();
 builder.Services.AddScoped<GenericBank.Api.Services.Compliance.IComplianceScreeningService, GenericBank.Api.Services.Compliance.ComplianceScreeningService>();
 builder.Services.AddScoped<IBicValidationService, BicValidationService>();
 builder.Services.AddScoped<IChargeRepository, ChargeRepository>();

@@ -1058,3 +1058,10 @@ textarea.mono-edit {
   display: grid;
   gap: 12px;
 }
+
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}

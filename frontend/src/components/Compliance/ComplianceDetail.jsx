@@ -12,19 +12,21 @@ export { CASE_BADGE };
 
 /** Full screening evidence for one payment: the case, then each beneficiary row with its AML
  *  rules and any watchlist matches. Used by both Pending Approvals and the Compliance page. */
-export default function ComplianceDetail({ jobId }) {
-  const [data, setData] = useState(null);
+export default function ComplianceDetail({ jobId, data: preloaded }) {
+  const [fetched, setFetched] = useState(null);
+  const data = preloaded || fetched;
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    if (preloaded) return undefined;
     let live = true;
     getComplianceDetail(jobId)
-      .then((d) => live && setData(d))
+      .then((d) => live && setFetched(d))
       .catch(() => live && setError(true));
     return () => {
       live = false;
     };
-  }, [jobId]);
+  }, [jobId, preloaded]);
 
   if (error) return <p style={{ color: "var(--color-text-light)" }}>Could not load the compliance details.</p>;
   if (!data) return <p style={{ color: "var(--color-text-light)" }}>Loading compliance details…</p>;

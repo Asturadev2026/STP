@@ -43,14 +43,17 @@ public class PaymentApprovalService : IPaymentApprovalService
 
     public async Task<(BulkPaymentJob Job, IReadOnlyList<BulkPaymentJobRow> Rows, PaymentApproval Approval)?> GetDetailAsync(Guid jobId)
     {
-        var job = await _jobRepository.GetJobByIdAsync(jobId);
-        var approval = await _approvalRepository.GetByJobIdAsync(jobId);
+        var jobTask = _jobRepository.GetJobByIdAsync(jobId);
+        var approvalTask = _approvalRepository.GetByJobIdAsync(jobId);
+        var rowsTask = _jobRepository.GetJobRowsAsync(jobId);
+        await Task.WhenAll(jobTask, approvalTask, rowsTask);
+        var job = jobTask.Result;
+        var approval = approvalTask.Result;
         if (job is null || approval is null)
         {
             return null;
         }
-        var rows = await _jobRepository.GetJobRowsAsync(jobId);
-        return (job, rows, approval);
+        return (job, rowsTask.Result, approval);
     }
 
     // For a flagged payment the RM must give a reason code and a written explanation; an

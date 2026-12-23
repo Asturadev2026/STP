@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getComplianceCases, getComplianceStats } from "../../api/complianceApi";
+import { getComplianceCases, getComplianceDetail, getComplianceStats } from "../../api/complianceApi";
 import ComplianceDetail, { CASE_BADGE, caseLabel } from "../../components/Compliance/ComplianceDetail";
 import Field from "../../components/Field/Field";
 import { usePagination } from "../../components/Pagination/Pagination";
@@ -107,7 +107,11 @@ export default function Compliance() {
                     </td>
                     <td className="actions-cell">
                       <div className="row-actions">
-                        <button className="btn btn-secondary btn-sm" onClick={() => setExpanded(expanded === c.job_id ? null : c.job_id)}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onMouseEnter={() => getComplianceDetail(c.job_id).catch(() => {})}
+                          onClick={() => setExpanded(expanded === c.job_id ? null : c.job_id)}
+                        >
                           {expanded === c.job_id ? "Hide" : "View"}
                         </button>
                       </div>

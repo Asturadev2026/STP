@@ -14,6 +14,7 @@ import BulkPayment from "../pages/BulkPayment/BulkPayment";
 import PaymentHistory from "../pages/Customer/PaymentHistory";
 import PendingApprovals from "../pages/Admin/PendingApprovals";
 import Compliance from "../pages/Admin/Compliance";
+import ComplianceRulebook from "../pages/Admin/ComplianceRulebook";
 import Dashboard from "../pages/Admin/Dashboard";
 import Users from "../pages/Admin/Users";
 import Remittances from "../pages/Admin/Remittances";
@@ -56,6 +57,10 @@ export default function MainRoutes() {
           <Route path="/compliance" element={<Compliance />} />
           <Route path="/register-customer" element={<RegisterCustomer />} />
           <Route path="/customers" element={<Users />} />
+        </Route>
+
+        <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
+          <Route path="/admin/rulebook" element={<ComplianceRulebook />} />
         </Route>
 
         <Route element={<ProtectedRoute roles={["ADMIN", "SUPER_ADMIN"]} />}>

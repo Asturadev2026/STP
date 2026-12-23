@@ -95,10 +95,15 @@ public class InwardController : ControllerBase
     [Authorize(Roles = ViewRoles)]
     public async Task<IActionResult> Detail(Guid id)
     {
-        var p = await _repo.GetPaymentAsync(id);
+        // The three queries are independent, so run them together instead of one round trip after another.
+        var pTask = _repo.GetPaymentAsync(id);
+        var coverTask = _repo.GetLatestCoverAsync(id);
+        var eventsTask = _repo.GetEventsAsync(id);
+        await Task.WhenAll(pTask, coverTask, eventsTask);
+        var p = pTask.Result;
         if (p is null) return NotFound();
-        var cover = await _repo.GetLatestCoverAsync(id);
-        var events = await _repo.GetEventsAsync(id);
+        var cover = coverTask.Result;
+        var events = eventsTask.Result;
         return Ok(new
         {
             payment = ToDetail(p),

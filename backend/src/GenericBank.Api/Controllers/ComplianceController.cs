@@ -32,8 +32,11 @@ public class ComplianceController : ControllerBase
     [HttpGet("cases/{jobId:guid}")]
     public async Task<IActionResult> Detail(Guid jobId)
     {
-        var c = await _repo.GetCaseAsync(jobId);
-        var screenings = await _repo.GetScreeningsAsync(jobId);
+        var caseTask = _repo.GetCaseAsync(jobId);
+        var screeningsTask = _repo.GetScreeningsAsync(jobId);
+        await Task.WhenAll(caseTask, screeningsTask);
+        var c = caseTask.Result;
+        var screenings = screeningsTask.Result;
         object Json(string s) => JsonSerializer.Deserialize<JsonElement>(s);
         return Ok(new
         {

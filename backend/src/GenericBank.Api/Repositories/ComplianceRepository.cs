@@ -36,7 +36,7 @@ public class ComplianceRepository : IComplianceRepository
     {
         using var conn = _factory.CreateConnection();
         return (await conn.QueryAsync<DecisionCode>(
-            "SELECT code, label, outcome, guidance FROM compliance_decision_codes ORDER BY sort_order")).ToList();
+            "SELECT code, label, outcome, guidance FROM compliance_decision_codes WHERE is_active = true ORDER BY sort_order")).ToList();
     }
 
     public async Task<BeneficiaryHistory> GetBeneficiaryHistoryAsync(Guid userId, string beneficiaryName, Guid excludeJobId)
