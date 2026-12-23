@@ -2,6 +2,7 @@ using GenericBank.Api.Configuration;
 using GenericBank.Api.Models.Entities;
 using GenericBank.Api.Repositories.Interfaces;
 using GenericBank.Api.Services.BulkPayment;
+using GenericBank.Api.Services.Compliance;
 using GenericBank.Api.Services.CoreBanking;
 using GenericBank.Api.Services.Email;
 using GenericBank.Api.Services.Interfaces;
@@ -15,6 +16,7 @@ public class PaymentApprovalService : IPaymentApprovalService
     private readonly IPaymentApprovalRepository _approvalRepository;
     private readonly IBulkPaymentJobRepository _jobRepository;
     private readonly ICoreBankingProvider _coreBanking;
+    private readonly IComplianceRepository _compliance;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<PaymentApprovalService> _logger;
     private readonly BankConfig _bankConfig;
@@ -23,6 +25,7 @@ public class PaymentApprovalService : IPaymentApprovalService
         IPaymentApprovalRepository approvalRepository,
         IBulkPaymentJobRepository jobRepository,
         ICoreBankingProvider coreBanking,
+        IComplianceRepository compliance,
         IServiceScopeFactory scopeFactory,
         ILogger<PaymentApprovalService> logger,
         IOptions<BankConfig> bankConfig)
@@ -30,6 +33,7 @@ public class PaymentApprovalService : IPaymentApprovalService
         _approvalRepository = approvalRepository;
         _jobRepository = jobRepository;
         _coreBanking = coreBanking;
+        _compliance = compliance;
         _scopeFactory = scopeFactory;
         _logger = logger;
         _bankConfig = bankConfig.Value;
@@ -49,7 +53,41 @@ public class PaymentApprovalService : IPaymentApprovalService
         return (job, rows, approval);
     }
 
-    public async Task<(bool Success, string Message)> ApproveAsync(Guid approvalId, Guid actorId)
+    // For a flagged payment the RM must give a reason code and a written explanation; an
+    // escalated payment is parked with the Security Team and cannot be actioned here.
+    private async Task<(bool Ok, string? Error, ComplianceCase? Case)> CheckComplianceAsync(
+        Guid jobId, string outcome, string? decisionCode, string? explanation)
+    {
+        var c = await _compliance.GetCaseAsync(jobId);
+        if (c is null || c.Status is "APPROVED" or "REJECTED") return (true, null, null);
+        if (c.Status == "ESCALATED")
+            return (false, "This payment is escalated to the Security Team and is pending their decision.", c);
+        if (string.IsNullOrWhiteSpace(decisionCode))
+            return (false, "This payment is flagged. Choose a decision reason code.", c);
+        var code = (await _compliance.GetDecisionCodesAsync()).FirstOrDefault(d => d.Code == decisionCode);
+        if (code is null || code.Outcome != outcome)
+            return (false, $"Decision code '{decisionCode}' does not apply to a {outcome.ToLowerInvariant()} decision.", c);
+        if ((explanation ?? "").Trim().Length < 10)
+            return (false, "This payment is flagged. Write an explanation of at least 10 characters.", c);
+        return (true, null, c);
+    }
+
+    public async Task<(bool Success, string Message)> EscalateAsync(Guid approvalId, Guid actorId, string note)
+    {
+        var approval = await _approvalRepository.GetByIdAsync(approvalId);
+        if (approval is null || approval.Status != PaymentApprovalStatus.Pending)
+            return (false, "Approval not found or already decided.");
+        if (string.IsNullOrWhiteSpace(note) || note.Trim().Length < 5)
+            return (false, "Add a short note explaining why this is escalated.");
+        var c = await _compliance.GetCaseAsync(approval.JobId);
+        if (c is null) return (false, "This payment has no compliance flag to escalate.");
+        if (!await _compliance.EscalateAsync(approval.JobId, actorId, note.Trim()))
+            return (false, c.Status == "ESCALATED" ? "Already escalated." : "This case is already decided.");
+        await _approvalRepository.InsertAuditAsync(approvalId, "ESCALATED", actorId, note.Trim());
+        return (true, "Escalated to the Security Team. The payment stays pending.");
+    }
+
+    public async Task<(bool Success, string Message)> ApproveAsync(Guid approvalId, Guid actorId, string? decisionCode = null, string? explanation = null)
     {
         var approval = await _approvalRepository.GetByIdAsync(approvalId);
         if (approval is null || approval.Status != PaymentApprovalStatus.Pending)
@@ -57,8 +95,17 @@ public class PaymentApprovalService : IPaymentApprovalService
             return (false, "Approval not found or already decided.");
         }
 
+        var check = await CheckComplianceAsync(approval.JobId, "APPROVE", decisionCode, explanation);
+        if (!check.Ok) return (false, check.Error!);
+        if (check.Case is not null)
+        {
+            if (!await _compliance.DecideAsync(approval.JobId, "APPROVED", actorId, decisionCode!, explanation!.Trim()))
+                return (false, "This case was already actioned.");
+        }
+
         await _approvalRepository.DecideAsync(approvalId, PaymentApprovalStatus.Approved, actorId, null);
-        await _approvalRepository.InsertAuditAsync(approvalId, "APPROVED", actorId, null);
+        await _approvalRepository.InsertAuditAsync(approvalId, "APPROVED", actorId,
+            check.Case is null ? null : $"Flagged payment approved. {decisionCode}: {explanation!.Trim()}");
 
         // Settlement — including the OpenAI-backed SWIFT message generation, which alone can
         // take several seconds per successful row — and the resulting emails run in the
@@ -86,12 +133,20 @@ public class PaymentApprovalService : IPaymentApprovalService
         return (true, "Payment approved and processing has started.");
     }
 
-    public async Task<(bool Success, string Message)> RejectAsync(Guid approvalId, Guid actorId, string reason)
+    public async Task<(bool Success, string Message)> RejectAsync(Guid approvalId, Guid actorId, string reason, string? decisionCode = null)
     {
         var approval = await _approvalRepository.GetByIdAsync(approvalId);
         if (approval is null || approval.Status != PaymentApprovalStatus.Pending)
         {
             return (false, "Approval not found or already decided.");
+        }
+
+        var check = await CheckComplianceAsync(approval.JobId, "REJECT", decisionCode, reason);
+        if (!check.Ok) return (false, check.Error!);
+        if (check.Case is not null)
+        {
+            if (!await _compliance.DecideAsync(approval.JobId, "REJECTED", actorId, decisionCode!, reason.Trim()))
+                return (false, "This case was already actioned.");
         }
 
         await _approvalRepository.DecideAsync(approvalId, PaymentApprovalStatus.Rejected, actorId, reason);

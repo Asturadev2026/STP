@@ -12,6 +12,7 @@ public class BulkPaymentJob
     public int FailedCount { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? ErrorMessage { get; set; }
+    public string ComplianceStatus { get; set; } = "CLEAR";
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
 }

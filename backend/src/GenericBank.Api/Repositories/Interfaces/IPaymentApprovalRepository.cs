@@ -12,6 +12,9 @@ public class PendingApprovalListItem
     public int RowCount { get; set; }
     public DateTimeOffset RequestedAt { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    public string ComplianceStatus { get; set; } = "CLEAR";
+    public int FlaggedRows { get; set; }
+    public int TopScore { get; set; }
 }
 
 public interface IPaymentApprovalRepository

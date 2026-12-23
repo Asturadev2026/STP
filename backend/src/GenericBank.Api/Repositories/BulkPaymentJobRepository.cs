@@ -74,7 +74,7 @@ public class BulkPaymentJobRepository : IBulkPaymentJobRepository
             @"SELECT id AS ""Id"", user_id AS ""UserId"", remitter_account_id AS ""RemitterAccountId"",
                      currency AS ""Currency"", total_rows AS ""TotalRows"", processed_rows AS ""ProcessedRows"",
                      success_count AS ""SuccessCount"", failed_count AS ""FailedCount"", status AS ""Status"",
-                     error_message AS ""ErrorMessage"", created_at AS ""CreatedAt"", completed_at AS ""CompletedAt""
+                     error_message AS ""ErrorMessage"", compliance_status AS ""ComplianceStatus"", created_at AS ""CreatedAt"", completed_at AS ""CompletedAt""
               FROM bulk_payment_jobs WHERE id = @JobId",
             new { JobId = jobId });
     }
@@ -86,7 +86,7 @@ public class BulkPaymentJobRepository : IBulkPaymentJobRepository
             @"SELECT id AS ""Id"", user_id AS ""UserId"", remitter_account_id AS ""RemitterAccountId"",
                      currency AS ""Currency"", total_rows AS ""TotalRows"", processed_rows AS ""ProcessedRows"",
                      success_count AS ""SuccessCount"", failed_count AS ""FailedCount"", status AS ""Status"",
-                     error_message AS ""ErrorMessage"", created_at AS ""CreatedAt"", completed_at AS ""CompletedAt""
+                     error_message AS ""ErrorMessage"", compliance_status AS ""ComplianceStatus"", created_at AS ""CreatedAt"", completed_at AS ""CompletedAt""
               FROM bulk_payment_jobs WHERE user_id = @UserId ORDER BY created_at DESC",
             new { UserId = userId });
         return results.ToList();

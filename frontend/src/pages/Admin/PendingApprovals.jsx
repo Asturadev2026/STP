@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { approvePayment, getApprovalDetail, getPendingApprovals, rejectPayment } from "../../api/approvalApi";
+import { approvePayment, escalatePayment, getApprovalDetail, getPendingApprovals, rejectPayment } from "../../api/approvalApi";
+import { getDecisionCodes } from "../../api/complianceApi";
+import ComplianceDetail, { CASE_BADGE, caseLabel } from "../../components/Compliance/ComplianceDetail";
 import { getDocumentDownloadUrl, getJobDocuments } from "../../api/documentsApi";
 import { useToast } from "../../context/ToastContext";
 import { getErrorMessage } from "../../utils/apiError";
@@ -69,7 +71,41 @@ export default function PendingApprovals() {
   const [details, setDetails] = useState({}); // jobId -> { job, rows }
   const [documents, setDocuments] = useState({}); // jobId -> []
   const [loadingDetail, setLoadingDetail] = useState(false);
+  // Decision form for a flagged payment: { approvalId, type: "approve" | "reject" | "escalate" }
+  const [action, setAction] = useState(null);
+  const [decisionCode, setDecisionCode] = useState("");
+  const [explanation, setExplanation] = useState("");
+  const [codes, setCodes] = useState([]);
+  const [busy, setBusy] = useState(false);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    getDecisionCodes().then(setCodes).catch(() => setCodes([]));
+  }, []);
+
+  const openAction = (approvalId, type, jobId) => {
+    setAction({ approvalId, type });
+    setDecisionCode("");
+    setExplanation("");
+    if (expandedJobId !== jobId) toggleDetails(jobId);
+  };
+
+  const submitAction = async () => {
+    setBusy(true);
+    try {
+      let result;
+      if (action.type === "approve") result = await approvePayment(action.approvalId, { decision_code: decisionCode, explanation });
+      else if (action.type === "reject") result = await rejectPayment(action.approvalId, explanation, decisionCode);
+      else result = await escalatePayment(action.approvalId, explanation);
+      showToast(result.message, result.success ? "success" : "error");
+      setAction(null);
+      load();
+    } catch (err) {
+      showToast(getErrorMessage(err, "Action failed."), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const load = () => getPendingApprovals().then(setApprovals).catch(() => setApprovals([]));
 
@@ -132,6 +168,11 @@ export default function PendingApprovals() {
           <div className="flex-between">
             <div>
               <strong>{a.username}</strong> — {a.total_amount} {a.currency} across {a.row_count} row(s)
+              {a.compliance_status !== "CLEAR" && (
+                <span className={`badge ${a.compliance_status === "ESCALATED" ? CASE_BADGE.ESCALATED : CASE_BADGE.OPEN}`} style={{ marginLeft: 8 }}>
+                  {a.compliance_status === "ESCALATED" ? caseLabel("ESCALATED") : `Compliance flag · score ${a.top_score}`}
+                </span>
+              )}
               <div style={{ fontSize: "var(--font-size-xs)", color: "var(--color-text-light)" }}>
                 Requested {new Date(a.requested_at).toLocaleString()} · Expires {new Date(a.expires_at).toLocaleString()}
               </div>
@@ -140,12 +181,30 @@ export default function PendingApprovals() {
               <button className="btn btn-secondary btn-sm" onClick={() => toggleDetails(a.job_id)}>
                 {expandedJobId === a.job_id ? "Hide details" : "View details"}
               </button>
-              <button className="btn btn-primary btn-sm" onClick={() => handleApprove(a.approval_id)}>
-                Approve
-              </button>
-              <button className="btn btn-danger btn-sm" onClick={() => setRejectingId(a.approval_id)}>
-                Reject
-              </button>
+              {a.compliance_status === "ESCALATED" ? (
+                <span className="compliance-meta">Pending Security Team decision</span>
+              ) : a.compliance_status === "FLAGGED" ? (
+                <>
+                  <button className="btn btn-primary btn-sm" onClick={() => openAction(a.approval_id, "approve", a.job_id)}>
+                    Approve
+                  </button>
+                  <button className="btn btn-danger btn-sm" onClick={() => openAction(a.approval_id, "reject", a.job_id)}>
+                    Reject
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => openAction(a.approval_id, "escalate", a.job_id)}>
+                    Escalate
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="btn btn-primary btn-sm" onClick={() => handleApprove(a.approval_id)}>
+                    Approve
+                  </button>
+                  <button className="btn btn-danger btn-sm" onClick={() => setRejectingId(a.approval_id)}>
+                    Reject
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -155,7 +214,13 @@ export default function PendingApprovals() {
                 <p style={{ color: "var(--color-text-light)" }}>Loading details…</p>
               ) : (
                 <>
-                  <h4 style={{ marginBottom: 8 }}>Beneficiaries</h4>
+                  {a.compliance_status !== "CLEAR" && (
+                    <>
+                      <h4 style={{ marginBottom: 8 }}>Compliance screening</h4>
+                      <ComplianceDetail jobId={a.job_id} />
+                    </>
+                  )}
+                  <h4 style={{ margin: a.compliance_status !== "CLEAR" ? "16px 0 8px" : "0 0 8px" }}>Beneficiaries</h4>
                   <div className="table-wrap">
                     <table className="data-table">
                       <thead>
@@ -207,6 +272,53 @@ export default function PendingApprovals() {
                   )}
                 </>
               )}
+            </div>
+          )}
+
+          {action?.approvalId === a.approval_id && (
+            <div className="decision-form">
+              <strong>
+                {action.type === "approve" && "Approve this flagged payment"}
+                {action.type === "reject" && "Reject this flagged payment"}
+                {action.type === "escalate" && "Escalate to the Security Team"}
+              </strong>
+              {action.type !== "escalate" && (
+                <Field label="Decision reason code">
+                  <select value={decisionCode} onChange={(e) => setDecisionCode(e.target.value)}>
+                    <option value="">Select a reason…</option>
+                    {codes
+                      .filter((c) => c.outcome === action.type.toUpperCase())
+                      .map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} · {c.label}
+                        </option>
+                      ))}
+                  </select>
+                  {codes.find((c) => c.code === decisionCode)?.guidance && (
+                    <div className="compliance-meta">{codes.find((c) => c.code === decisionCode).guidance}</div>
+                  )}
+                </Field>
+              )}
+              <Field label={action.type === "escalate" ? "Escalation note" : "Explanation (min. 10 characters)"}>
+                <textarea
+                  rows={3}
+                  value={explanation}
+                  onChange={(e) => setExplanation(e.target.value)}
+                  placeholder={action.type === "escalate" ? "Why does this need a further security check?" : "Record your reasoning for the audit trail."}
+                />
+              </Field>
+              <div className="row-actions">
+                <button
+                  className={`btn ${action.type === "reject" ? "btn-danger" : "btn-primary"}`}
+                  disabled={busy || explanation.trim().length < (action.type === "escalate" ? 5 : 10) || (action.type !== "escalate" && !decisionCode)}
+                  onClick={submitAction}
+                >
+                  {busy ? "Saving…" : action.type === "approve" ? "Confirm approve" : action.type === "reject" ? "Confirm reject" : "Confirm escalate"}
+                </button>
+                <button className="btn btn-secondary" disabled={busy} onClick={() => setAction(null)}>
+                  Cancel
+                </button>
+              </div>
             </div>
           )}
 

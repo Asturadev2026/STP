@@ -45,7 +45,11 @@ export default function PaymentHistory() {
                 <td>{job.success_count}</td>
                 <td>{job.failed_count}</td>
                 <td>
-                  <span className={`badge ${STATUS_BADGE[job.status] || "badge-neutral"}`}>{statusLabel(job.status)}</span>
+                  {job.status === "AWAITING_APPROVAL" && job.compliance_status !== "CLEAR" ? (
+                    <span className="badge badge-warning">Under review</span>
+                  ) : (
+                    <span className={`badge ${STATUS_BADGE[job.status] || "badge-neutral"}`}>{statusLabel(job.status)}</span>
+                  )}
                 </td>
                 <td className="nowrap">{new Date(job.created_at).toLocaleString()}</td>
               </tr>

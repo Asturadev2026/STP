@@ -1013,3 +1013,48 @@ textarea.mono-edit {
   display: block;
   width: auto;
 }
+
+/* Compliance (AML / watchlist) panels */
+.compliance-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: var(--font-size-sm);
+}
+.compliance-note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+  margin: 0 0 8px;
+}
+.compliance-row {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 10px);
+  padding: 12px 14px;
+  margin-top: 10px;
+  background: #fff;
+}
+.compliance-row.flagged {
+  border-color: #f0c36d;
+  background: #fffaf0;
+}
+.compliance-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-light);
+}
+.compliance-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.decision-form {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-bg-soft, #f7f8fb);
+  display: grid;
+  gap: 12px;
+}

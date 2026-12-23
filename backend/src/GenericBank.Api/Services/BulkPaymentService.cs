@@ -3,7 +3,7 @@ using GenericBank.Api.Configuration;
 using GenericBank.Api.DTOs.BulkPayment;
 using GenericBank.Api.Models.Entities;
 using GenericBank.Api.Repositories.Interfaces;
-using GenericBank.Api.Services.Aml;
+using GenericBank.Api.Services.Compliance;
 using GenericBank.Api.Services.BulkPayment;
 using GenericBank.Api.Services.ChargeCalculation;
 using GenericBank.Api.Services.CoreBanking;
@@ -20,7 +20,7 @@ public class BulkPaymentService : IBulkPaymentService
     private readonly ICoreBankingProvider _coreBanking;
     private readonly IFxRateService _fxRateService;
     private readonly IChargeCalculationService _chargeService;
-    private readonly IAmlProvider _amlProvider;
+    private readonly IComplianceScreeningService _screening;
     private readonly IBulkPaymentJobRepository _jobRepository;
     private readonly IBulkPaymentDraftRepository _draftRepository;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -32,7 +32,7 @@ public class BulkPaymentService : IBulkPaymentService
         ICoreBankingProvider coreBanking,
         IFxRateService fxRateService,
         IChargeCalculationService chargeService,
-        IAmlProvider amlProvider,
+        IComplianceScreeningService screening,
         IBulkPaymentJobRepository jobRepository,
         IBulkPaymentDraftRepository draftRepository,
         IServiceScopeFactory scopeFactory,
@@ -43,7 +43,7 @@ public class BulkPaymentService : IBulkPaymentService
         _coreBanking = coreBanking;
         _fxRateService = fxRateService;
         _chargeService = chargeService;
-        _amlProvider = amlProvider;
+        _screening = screening;
         _jobRepository = jobRepository;
         _draftRepository = draftRepository;
         _scopeFactory = scopeFactory;
@@ -80,15 +80,6 @@ public class BulkPaymentService : IBulkPaymentService
         if (!remitterAccount.IsActive || remitterAccount.IsFrozen)
         {
             return new SubmitBulkPaymentResponse(false, "Remitter account is not available for payments.", null);
-        }
-
-        foreach (var row in request.Rows)
-        {
-            var risk = await _amlProvider.CheckRiskAsync(customerId, row.BeneficiaryName, row.CountryCode, row.PurposeCode);
-            if (risk.IsHighRisk)
-            {
-                return new SubmitBulkPaymentResponse(false, $"Payment to '{row.BeneficiaryName}' failed AML screening: {risk.Reason}", null);
-            }
         }
 
         // Each row's amount is in its own beneficiary currency, which may differ from the
@@ -150,6 +141,25 @@ public class BulkPaymentService : IBulkPaymentService
 
         var approvalHours = 72;
         await _jobRepository.CreateApprovalAsync(jobId, DateTimeOffset.UtcNow.AddHours(approvalHours));
+
+        // Compliance screening (AML rules + watchlist names). It never blocks the payment: a flag
+        // simply opens a case that the RM sees and decides on (approve / reject / escalate).
+        try
+        {
+            var home = string.IsNullOrWhiteSpace(_bankConfig.HomeCurrency) ? "USD" : _bankConfig.HomeCurrency.ToUpperInvariant();
+            var inputs = new List<ScreenRowInput>();
+            for (var i = 0; i < request.Rows.Count; i++)
+            {
+                var r = request.Rows[i];
+                var toHome = await _fxRateService.GetRateAsync(customerId, r.Currency, home) ?? 1m;
+                inputs.Add(new ScreenRowInput(i, r.BeneficiaryName, r.CountryCode, r.Currency, r.Amount, Math.Round(r.Amount * toHome, 2), r.PurposeCode));
+            }
+            await _screening.ScreenJobAsync(jobId, userId, inputs);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Compliance screening failed for job {JobId}", jobId);
+        }
 
         // Notifying RMs/payment-team is a side effect the submitting customer has no reason to
         // wait on — backgrounded (fresh DI scope, same pattern as PaymentApprovalService) so

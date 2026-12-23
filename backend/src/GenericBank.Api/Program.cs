@@ -5,7 +5,6 @@ using GenericBank.Api.Middleware;
 using GenericBank.Api.Repositories;
 using GenericBank.Api.Repositories.Interfaces;
 using GenericBank.Api.Services;
-using GenericBank.Api.Services.Aml;
 using GenericBank.Api.Services.BicValidation;
 using GenericBank.Api.Services.ChargeCalculation;
 using GenericBank.Api.Services.BulkPayment;
@@ -63,7 +62,8 @@ else
 builder.Services.AddSingleton<ICoreBankingProvider, MockCoreBankingProvider>();
 builder.Services.AddHttpClient<IFxRateProvider, LiveFxRateProvider>();
 builder.Services.AddScoped<IFxRateService, FxRateService>();
-builder.Services.AddScoped<IAmlProvider, MockAmlProvider>();
+builder.Services.AddScoped<GenericBank.Api.Repositories.Interfaces.IComplianceRepository, GenericBank.Api.Repositories.ComplianceRepository>();
+builder.Services.AddScoped<GenericBank.Api.Services.Compliance.IComplianceScreeningService, GenericBank.Api.Services.Compliance.ComplianceScreeningService>();
 builder.Services.AddScoped<IBicValidationService, BicValidationService>();
 builder.Services.AddScoped<IChargeRepository, ChargeRepository>();
 builder.Services.AddScoped<IChargeCalculationService, ChargeCalculationService>();

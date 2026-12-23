@@ -16,6 +16,7 @@ const SECURITY_LOGS = { to: "/admin/security-logs", label: "Security Logs", desc
 const INWARD_PAYMENTS = { to: "/inward/payments", label: "Inward Remittances", desc: "Incoming international payments and their review queue", icon: "📥" };
 const INWARD_SUBMIT = { to: "/inward/submit", label: "Submit Inward Payment", desc: "Enter an incoming payment (generates a mock MT103)", icon: "✉️" };
 const INWARD_SIM = { to: "/inward/simulator", label: "Correspondent Bank Simulator", desc: "Send mock MT910 / MT942 cover messages", icon: "🏦" };
+const COMPLIANCE = { to: "/compliance", label: "Compliance", desc: "AML and watchlist flags with the full evidence", icon: "⚖️" };
 const CHARGE_RULES = { to: "/admin/charges", label: "Charge Rules", desc: "Configure commission and fee schedules", icon: "💳" };
 
 export const NAV_BY_ROLE = {
@@ -25,6 +26,7 @@ export const NAV_BY_ROLE = {
   ],
   RM: [
     { to: "/approvals", label: "Pending Approvals", desc: "Review and action payments awaiting your sign-off", icon: "✅" },
+    COMPLIANCE,
     { to: "/customers", label: "Customers", desc: "Search and manage your customer portfolio", icon: "👥" },
     PAYMENT_HISTORY,
     { to: "/register-customer", label: "Register Customer", desc: "Onboard a new customer account", icon: "➕" },

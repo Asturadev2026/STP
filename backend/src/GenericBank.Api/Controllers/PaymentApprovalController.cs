@@ -41,9 +41,9 @@ public class PaymentApprovalController : ControllerBase
 
     [HttpPost("{approvalId:guid}/approve")]
     [Authorize(Roles = UserRoles.Rm)]
-    public async Task<IActionResult> Approve(Guid approvalId)
+    public async Task<IActionResult> Approve(Guid approvalId, [FromBody] ApproveApprovalRequest? request = null)
     {
-        var (success, message) = await _approvalService.ApproveAsync(approvalId, CurrentUserId);
+        var (success, message) = await _approvalService.ApproveAsync(approvalId, CurrentUserId, request?.DecisionCode, request?.Explanation);
         return success ? Ok(new ApiResult(true, message)) : BadRequest(new ApiResult(false, message));
     }
 
@@ -51,7 +51,15 @@ public class PaymentApprovalController : ControllerBase
     [Authorize(Roles = UserRoles.Rm)]
     public async Task<IActionResult> Reject(Guid approvalId, [FromBody] RejectApprovalRequest request)
     {
-        var (success, message) = await _approvalService.RejectAsync(approvalId, CurrentUserId, request.Reason);
+        var (success, message) = await _approvalService.RejectAsync(approvalId, CurrentUserId, request.Reason, request.DecisionCode);
+        return success ? Ok(new ApiResult(true, message)) : BadRequest(new ApiResult(false, message));
+    }
+
+    [HttpPost("{approvalId:guid}/escalate")]
+    [Authorize(Roles = UserRoles.Rm)]
+    public async Task<IActionResult> Escalate(Guid approvalId, [FromBody] EscalateApprovalRequest request)
+    {
+        var (success, message) = await _approvalService.EscalateAsync(approvalId, CurrentUserId, request.Note);
         return success ? Ok(new ApiResult(true, message)) : BadRequest(new ApiResult(false, message));
     }
 }
